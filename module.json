@@ -6,7 +6,7 @@
   "servers": [
     ""
   ],
-  "version": "0.2.0",
+  "version": "0.2.1",
   "options": {
     "settingsVersion": 1,
     "settingsFile": "module_settings.json",

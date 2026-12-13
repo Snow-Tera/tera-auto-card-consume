@@ -85,10 +85,29 @@ module.exports = function AutoCardConsume(mod) {
         log(text);
     }
 
+    // Hook with definition-version fallback: private-server Toolbox
+    // builds ship different .def versions per patch (Ascendant has no
+    // S_ITEMLIST v6, for example). Try the configured version first,
+    // then walk down until one sticks, and log which version won.
+    function hookAnyVersion(name, preferred, callback) {
+        const candidates = [...new Set([preferred, 7, 6, 5, 4, 3, 2, 1])];
+        let lastError = null;
+        for (const version of candidates) {
+            try {
+                const handle = mod.hook(name, version, callback);
+                log(`Hooked ${name} definition v${version}`);
+                return handle;
+            } catch (err) {
+                lastError = err;
+            }
+        }
+        throw lastError || new Error(`No definition version worked for ${name}`);
+    }
+
     // --- Inventory tracking -------------------------------------------------
     // S_ITEMLIST arrives in batches (first/more flags). We merge entries;
     // amount 0 means the slot was emptied.
-    mod.hook('S_ITEMLIST', versions.S_ITEMLIST, (event) => {
+    hookAnyVersion('S_ITEMLIST', versions.S_ITEMLIST, (event) => {
         if (event.container !== 0) return; // 0 = inventory
         for (const item of event.items || []) {
             const key = String(item.dbid);
@@ -98,7 +117,7 @@ module.exports = function AutoCardConsume(mod) {
     });
 
     // --- The consume hook ---------------------------------------------------
-    mod.hook('C_USE_ITEM', versions.C_USE_ITEM, (event) => {
+    hookAnyVersion('C_USE_ITEM', versions.C_USE_ITEM, (event) => {
         if (debug || learnNext) {
             log('C_USE_ITEM', JSON.stringify({
                 id: event.id,
