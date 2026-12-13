@@ -1,1 +1,16 @@
-{"author":"symtato","description":"Right-click a card stack to consume the whole stack, skipping the quantity selection.","disableAutoUpdate":true,"name":"Auto Card Consume","servers":[""],"version":"0.1.0"}
+{
+  "author": "symtato",
+  "description": "Right-click a card stack to consume the whole stack, skipping the quantity selection.",
+  "disableAutoUpdate": true,
+  "name": "Auto Card Consume",
+  "servers": [
+    ""
+  ],
+  "version": "0.2.0",
+  "options": {
+    "settingsVersion": 1,
+    "settingsFile": "module_settings.json",
+    "settingsMigrator": "module_settings_migrator.js",
+    "settingsAutosaveOnClose": true
+  }
+}

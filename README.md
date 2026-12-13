@@ -5,7 +5,10 @@ the whole stack, without picking a quantity every time.
 
 ## Status
 
-v0.1.0 — first build, needs in-game verification of two things:
+v0.2.0 — all 589 Ascendant card fragment item ids baked in
+(`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
+database), so no setup or learning is needed for fragments. Still needs
+in-game verification of two things:
 
 1. Whether right-clicking a card sends `C_USE_ITEM` immediately, or the
    quantity dialog is client-side and the packet only fires on confirm.
@@ -32,15 +35,13 @@ complete, so there are no extra guardrails.
 
 ## First run
 
-Card item ids differ per card, so teach the module once:
+Nothing to set up: every Ascendant card fragment id ships in
+`card-fragments.json`. Right-click a fragment stack and the whole stack
+is consumed.
 
-1. In game, type `/8 autocard learn`.
-2. Consume one card manually (any quantity).
-3. The module prints the item id. Paste it into `cardIds` in
-   `config.json` so it survives restarts. Repeat per card type, or collect
-   ids from the debug log.
-
-After that, using a card stack consumes the entire stack.
+`/8 autocard learn` remains as a fallback for anything not in the baked
+list (for example complete cards): type it, consume one manually, and
+the id is saved to `module_settings.json` automatically.
 
 ## Commands
 
@@ -48,6 +49,7 @@ After that, using a card stack consumes the entire stack.
 - `/8 autocard on` / `off` — enable/disable
 - `/8 autocard learn` — record the next used item's id as a card
 - `/8 autocard cards` — list known card item ids
+- `/8 autocard forget <id>` / `forget all` — remove learned card ids
 - `/8 autocard debug` — 30-second raw client-packet log plus full
   `C_USE_ITEM` logging, for diagnosing the right-click flow
 
@@ -55,9 +57,11 @@ After that, using a card stack consumes the entire stack.
 
 `config.json`:
 
-- `enabled` — start enabled
+- `enabled` — start enabled (only used until the on/off command saves a
+  preference to `module_settings.json`)
 - `debug` — log every `C_USE_ITEM`
-- `cardIds` — item template ids treated as cards
+- `cardIds` — optional pre-seeded item template ids treated as cards;
+  ids learned in game are saved separately in `module_settings.json`
 - `versions` — packet definition versions for your patch; if the module
   errors on load or the hooks never fire, these are the first thing to
   check against your Toolbox `data\definitions` folder

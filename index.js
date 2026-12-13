@@ -24,15 +24,45 @@
 //                       in full. Right-click a card and confirm a
 //                       quantity while armed, then check the Toolbox log.
 //   /8 autocard learn   Toggles learn mode: the next item you use gets
-//                       its template id added to cardIds in memory and
-//                       printed to the log so you can paste it into
-//                       config.json permanently.
+//                       its template id added to cardIds and saved to
+//                       module_settings.json automatically (Toolbox
+//                       settings API), so it survives restarts with no
+//                       config editing. cardIds in config.json still
+//                       work as extra pre-seeded ids.
 
 const config = require('./config.json');
+// All 589 Ascendant card fragment item ids, extracted 2026-12-13 from
+// https://ascendanttera.com/items/?category=Cards+%26+collectibles&type=Card+fragment
+// Baked in so the mod works with zero setup; learn mode remains as a
+// fallback for anything not in this list (e.g. complete cards).
+const bakedCardIds = require('./card-fragments.json').ids;
 
 module.exports = function AutoCardConsume(mod) {
-    const cardIds = new Set(config.cardIds || []);
-    let enabled = config.enabled !== false;
+    // Persistent state lives in Toolbox settings (module_settings.json,
+    // enabled via options.settingsVersion in module.json). Fall back to
+    // config.json alone if this Toolbox build has no settings API.
+    const settings = (mod.settings && typeof mod.settings === 'object') ? mod.settings : null;
+    if (settings && !Array.isArray(settings.cardIds)) settings.cardIds = [];
+    const cardIds = new Set([...bakedCardIds, ...(config.cardIds || []), ...(settings ? settings.cardIds : [])]);
+    let enabled = settings && typeof settings.enabled === 'boolean'
+        ? settings.enabled
+        : config.enabled !== false;
+
+    function persist() {
+        if (!settings) return false;
+        settings.enabled = enabled;
+        // Only learned/extra ids go to settings; the 589 baked-in
+        // fragment ids already ship in card-fragments.json.
+        const baked = new Set(bakedCardIds);
+        settings.cardIds = [...cardIds].filter((id) => !baked.has(id));
+        try {
+            if (typeof mod.saveSettings === 'function') mod.saveSettings();
+            return true;
+        } catch (err) {
+            log('Could not save settings:', err && err.message ? err.message : err);
+            return false;
+        }
+    }
     let debug = !!config.debug;
     let learnNext = false;
     let rawHook = null;
@@ -81,7 +111,9 @@ module.exports = function AutoCardConsume(mod) {
         if (learnNext) {
             learnNext = false;
             cardIds.add(event.id);
-            message(`Learned card item id ${event.id}. Add it to cardIds in config.json to keep it after restart.`);
+            message(persist()
+                ? `Learned card item id ${event.id} and saved it. It will still be known after a restart.`
+                : `Learned card item id ${event.id} for this session. Settings saving is unavailable, so add it to cardIds in config.json to keep it.`);
             return; // let this first use go through untouched
         }
 
@@ -117,16 +149,34 @@ module.exports = function AutoCardConsume(mod) {
 
     // --- Commands ------------------------------------------------------------
     if (mod.command) {
-        mod.command.add('autocard', (arg) => {
+        mod.command.add('autocard', (arg, arg2) => {
             switch ((arg || '').toLowerCase()) {
                 case 'on':
                     enabled = true;
+                    persist();
                     message('Auto Card Consume enabled.');
                     break;
                 case 'off':
                     enabled = false;
+                    persist();
                     message('Auto Card Consume disabled.');
                     break;
+                case 'forget': {
+                    // /8 autocard forget <id>  |  /8 autocard forget all
+                    const target = String(arg2 || '').toLowerCase();
+                    if (target === 'all') {
+                        cardIds.clear();
+                        for (const id of bakedCardIds) cardIds.add(id);
+                        persist();
+                        message('Forgot all learned card item ids. Baked-in fragment ids remain.');
+                    } else if (cardIds.delete(Number(target))) {
+                        persist();
+                        message(`Forgot card item id ${target}.`);
+                    } else {
+                        message(`Card item id ${target || '(missing)'} was not in the known list.`);
+                    }
+                    break;
+                }
                 case 'debug':
                     debug = true;
                     armRawLog(30);
@@ -135,11 +185,14 @@ module.exports = function AutoCardConsume(mod) {
                     learnNext = true;
                     message('Learn mode: use (consume) one card manually and its item id will be recorded.');
                     break;
-                case 'cards':
-                    message(`Known card item ids: ${[...cardIds].join(', ') || '(none yet)'}`);
+                case 'cards': {
+                    const baked = new Set(bakedCardIds);
+                    const learned = [...cardIds].filter((id) => !baked.has(id));
+                    message(`Known card item ids: ${bakedCardIds.length} baked-in fragments + ${learned.length} learned${learned.length ? ` (${learned.join(', ')})` : ''}.`);
                     break;
+                }
                 default:
-                    message(`Auto Card Consume is ${enabled ? 'enabled' : 'disabled'}. Commands: on, off, debug, learn, cards.`);
+                    message(`Auto Card Consume is ${enabled ? 'enabled' : 'disabled'}. Commands: on, off, debug, learn, cards, forget <id|all>.`);
             }
         });
     }
