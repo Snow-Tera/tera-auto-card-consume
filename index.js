@@ -153,7 +153,10 @@ module.exports = function AutoCardConsume(mod) {
         message(`Raw packet log armed for ${seconds}s. Right-click a card stack and confirm a quantity now.`);
         rawHook = mod.hook('*', 'raw', (code, data, incoming, fake) => {
             if (incoming || fake) return; // client -> server only
-            log(`raw C opcode=${code} bytes=${data.length}`);
+            // Hex dump lets us identify unknown packets (e.g. the
+            // right-click packet that precedes the quantity dialog)
+            // and find item id / dbid fields inside them.
+            log(`raw C opcode=${code} bytes=${data.length} hex=${data.toString('hex')}`);
         });
         rawTimer = setTimeout(() => {
             disarmRawLog();
