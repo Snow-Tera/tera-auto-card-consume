@@ -81,7 +81,11 @@ module.exports = function AutoCardConsume(mod) {
         }
     }
     let debug = !!config.debug;
-    let autoEat = !(settings && settings.autoEat === false); // on by default
+    // On by default; config.json autoEat sets the fresh-install
+    // default, a saved /8 eat choice always wins over config.
+    let autoEat = settings && typeof settings.autoEat === 'boolean'
+        ? settings.autoEat
+        : config.autoEat !== false;
     let useTemplate = null; // last real C_USE_ITEM event, replayed by eat/auto
     let useVersion = 3; // replaced by the version that actually hooks
     let eating = false;

@@ -119,6 +119,9 @@ Logs show the card name and item id, e.g. `Consumed 5x Card Fragment - Legate Mu
 - `enabled` — start enabled (only used until the on/off command saves a
   preference to `module_settings.json`)
 - `debug` — log every `C_USE_ITEM`
+- `autoEat` — fresh-install default for auto-consume (default
+  `true`). A player's saved `/8 eat` / `/8 eat off` choice always
+  wins over this; it only decides the very first run.
 - `cardIds` — optional pre-seeded item template ids treated as cards;
   ids learned in game are saved separately in `module_settings.json`
 - `versions` — preferred packet definition versions; the module falls
