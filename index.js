@@ -72,7 +72,7 @@ module.exports = function AutoCardConsume(mod) {
         }
     }
     let debug = !!config.debug;
-    let autoEat = !!(settings && settings.autoEat);
+    let autoEat = !(settings && settings.autoEat === false); // on by default
     let useTemplate = null; // last real C_USE_ITEM event, replayed by eat/auto
     let useVersion = 3; // replaced by the version that actually hooks
     let eating = false;

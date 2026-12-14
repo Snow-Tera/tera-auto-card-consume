@@ -1,5 +1,5 @@
 {
   "enabled": true,
-  "autoEat": false,
+  "autoEat": true,
   "cardIds": []
 }

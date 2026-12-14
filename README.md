@@ -10,14 +10,15 @@ stacks without the quantity dialog.
    captures the packet template for the session.
 3. Then turn on automatic consumption (recommended):
    - `/8 eat` — auto-consume card stacks as they appear in your
-     inventory (`/8 eat off` to stop; persists across restarts), or
+     inventory (on by default; `/8 eat off` to stop; persists across
+     restarts), or
    - `/8 eatcards` — consume every card stack in your inventory now.
 
 That's it. All 589 Ascendant card fragment ids are baked in, no setup.
 
 ## Status
 
-v0.3.14 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.15 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
