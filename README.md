@@ -5,7 +5,7 @@ the whole stack, without picking a quantity every time.
 
 ## Status
 
-v0.3.1 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.8 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -38,9 +38,9 @@ Consume one card manually once per session (right-click + OK; the whole
 stack is consumed regardless of the quantity you confirm). That captures
 the packet template. Then:
 
-- `/8 autocard eat` — consume every card stack in inventory, no dialogs
-- `/8 autocard auto on` — consume card stacks automatically as they
-  appear in inventory (persists across restarts)
+- `/8 eatcards` — consume every card stack in inventory, no dialogs
+- `/8 eat` — consume card stacks automatically as they appear in
+  inventory (persists across restarts; `/8 eat off` to stop)
 
 `/8 autocard learn` remains as a fallback for anything not in the baked
 list (for example complete cards): type it, consume one manually, and
@@ -58,6 +58,24 @@ the id is saved to `module_settings.json` automatically.
 - `/8 autocard debug` — 30-second raw client-packet log plus full
   `C_USE_ITEM` logging, for diagnosing the right-click flow
 
+## Logging
+
+Every stack's fate is written to the Toolbox log:
+
+- `Consumed 9x Card Fragment 330009 (Fish)` — stack left inventory
+  after a consume
+- `Failed to consume 5x Card Fragment 310007 (Monsters) after 3
+  attempts ...` — consume kept failing (a menu such as the card chest
+  opening sequence was blocking it, the set is already complete, or the
+  stack is no longer there). Auto mode retries every 5 seconds up to 3
+  attempts per stack, then gives up on that stack; `/8 eatcards`
+  resets the cap and retries manually.
+- `Stack 5x Card Fragment 310007 (Monsters) no longer in inventory
+  (consumed or removed); dropping it from tracking.` — a stack the
+  module tried to eat vanished from a fresh inventory dump.
+
+Logs show item id and category, not card name.
+
 ## Config
 
 `config.json`:
@@ -67,6 +85,7 @@ the id is saved to `module_settings.json` automatically.
 - `debug` — log every `C_USE_ITEM`
 - `cardIds` — optional pre-seeded item template ids treated as cards;
   ids learned in game are saved separately in `module_settings.json`
-- `versions` — packet definition versions for your patch; if the module
-  errors on load or the hooks never fire, these are the first thing to
-  check against your Toolbox `data\definitions` folder
+- `versions` — preferred packet definition versions; the module falls
+  back through other versions automatically if these don't exist in
+  your Toolbox build
+- `autoRetryMs` — auto-mode retry sweep interval (default 5000)
