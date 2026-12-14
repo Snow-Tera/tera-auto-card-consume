@@ -19,7 +19,7 @@ module asks first with clickable Yes/No links in proxy chat.
 
 ## Status
 
-v0.4.0 — verified working in game on TERA Ascendant (2026-12-13).
+v0.4.1 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -50,8 +50,9 @@ yourself is never prompted. Set `confirmRare` to `false` in
 
 The server rejects a consume larger than the collection still needs
 (a 19/20 collection refuses a stack of 5 outright). The module
-learns each card's collection count from the server's count-update
-packet whenever a consume lands, persists it across restarts, and
+loads the full collection list the server sends at login and learns
+count updates whenever a consume lands, persists counts across
+restarts, and
 from then on eats exactly the amount still needed and skips
 completed (20/20) cards entirely, including capping manual
 right-click consumes. For a card whose count it has never seen

@@ -462,6 +462,45 @@ module.exports = function AutoCardConsume(mod) {
         log('Collection count hook unavailable.', err && err.message);
     }
 
+    // --- Full collection list at login -----------------------------------------
+    // Raw hook on the collection-list opcode (20604, captured
+    // 2026-12-14): uint16 len, uint16 opcode, uint16 entry count,
+    // uint16 first-entry offset, then 12-byte entries chained by
+    // offset: uint16 self, uint16 next, uint32 item id, uint32 count.
+    // Cards absent from the list are at 0. Best-effort like the
+    // count-update hook: if the opcode moves, learned counts and the
+    // amount-1 fallback still apply.
+    try {
+        mod.hook('*', 'raw', (code, data, incoming, fake) => {
+            if (fake || !incoming || code !== 20604 || !data || data.length < 8) return;
+            const entryCount = data.readUInt16LE(4);
+            let pos = data.readUInt16LE(6);
+            const seen = new Set();
+            let guard = 0;
+            while (pos + 12 <= data.length && guard++ < 2000) {
+                const next = data.readUInt16LE(pos + 2);
+                const id = data.readUInt32LE(pos + 4);
+                const count = data.readUInt32LE(pos + 8);
+                if (cardIds.has(id) && count <= 20) {
+                    collectionCounts.set(id, count);
+                    seen.add(id);
+                }
+                if (next <= pos) break;
+                pos = next;
+            }
+            if (!seen.size) return;
+            for (const id of bakedCardIds) {
+                if (!seen.has(id)) collectionCounts.set(id, 0);
+            }
+            persist();
+            const complete = [...seen].filter((id) => collectionCounts.get(id) >= 20).length;
+            log(`Collection loaded: ${seen.size}/${entryCount} cards tracked, ${complete} complete.`);
+            if (debug) message(`Collection loaded: ${seen.size} cards tracked, ${complete} complete.`);
+        });
+    } catch (err) {
+        log('Collection list hook unavailable.', err && err.message);
+    }
+
     // --- Login state message -------------------------------------------------
     // Tell the player which way auto-consume is set, once per login,
     // shortly after entering the world so the chat is ready.
