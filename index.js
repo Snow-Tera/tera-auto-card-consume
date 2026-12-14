@@ -129,14 +129,14 @@ module.exports = function AutoCardConsume(mod) {
         for (const item of event.items || []) {
             const key = String(item.dbid);
             if (batchSeen) batchSeen.add(key);
-            if (!item.amount) { inventory.delete(key); sentDbids.delete(key); }
+            if (!item.amount) { noteStackGone(key, inventory.get(key), true); inventory.delete(key); }
             else inventory.set(key, { id: item.id, dbid: item.dbid, amount: item.amount });
         }
         if (batchSeen && !event.more) {
             // End of a full dump: anything tracked but not in the dump
             // is gone (consumed, removed, moved) — drop the phantom.
             for (const key of [...inventory.keys()]) {
-                if (!batchSeen.has(key)) { inventory.delete(key); sentDbids.delete(key); }
+                if (!batchSeen.has(key)) { noteStackGone(key, inventory.get(key), true); inventory.delete(key); }
             }
             batchSeen = null;
         }
@@ -178,6 +178,30 @@ module.exports = function AutoCardConsume(mod) {
         return true; // pass modified packet
     }).version;
 
+    // --- Consume logging ----------------------------------------------------
+    // Category by id range, from the Ascendant item database layout.
+    function cardLabel(id) {
+        const cat = id < 310000 ? 'Characters'
+            : id < 320000 ? 'Monsters'
+            : id < 330000 ? 'Gatherables'
+            : id < 340000 ? 'Fish'
+            : id < 360000 ? 'Locations'
+            : 'Pets & Special';
+        return `Card Fragment ${id} (${cat})`;
+    }
+
+    // Called when a tracked stack leaves inventory: if we sent a consume
+    // for it, that consume landed; if we never sent, it left some other
+    // way (removed, traded, fused) and any pending retry is moot.
+    function noteStackGone(key, item, confirmed) {
+        const sent = sentDbids.get(key);
+        if (sent && item && cardIds.has(item.id)) {
+            if (confirmed) log(`Consumed ${item.amount}x ${cardLabel(item.id)}`);
+            else log(`Stack ${item.amount}x ${cardLabel(item.id)} no longer in inventory (consumed or removed); dropping it from tracking.`);
+        }
+        sentDbids.delete(key);
+    }
+
     // --- Eat: consume stacks without the dialog -----------------------------
     function cardStacks() {
         const now = Date.now();
@@ -189,11 +213,22 @@ module.exports = function AutoCardConsume(mod) {
             // card chest menu was open) — allow a retry, but cap attempts
             // so a stale inventory entry can't spam the server forever
             // (the game replies "Nothing there." to phantom consumes).
-            return !sent || (sent.tries < 3 && now - sent.at > retryMs * 2);
+            if (sent && sent.tries >= 3) {
+                if (!sent.gaveUp) {
+                    sent.gaveUp = true;
+                    log(`Failed to consume ${item.amount}x ${cardLabel(item.id)} after 3 attempts (menu blocking, completed set, or stack no longer there). Giving up on this stack; /8 eatcards retries manually.`);
+                }
+                return false;
+            }
+            return !sent || now - sent.at > retryMs * 2;
         });
     }
 
-    function eatAll() {
+    function eatAll(manual) {
+        if (manual) {
+            // Manual eat is an explicit retry: clear attempt caps.
+            for (const sent of sentDbids.values()) { sent.tries = 0; sent.gaveUp = false; sent.at = 0; }
+        }
         if (eating) return;
         if (!useTemplate) {
             message('No C_USE_ITEM template yet: consume one card manually first, then eat/auto will work this session.');
@@ -272,7 +307,7 @@ module.exports = function AutoCardConsume(mod) {
     if (mod.command) {
         // Short aliases: /8 eatcards == /8 autocard eat
         //                /8 eat [off] == /8 autocard auto on|off
-        mod.command.add('eatcards', () => eatAll());
+        mod.command.add('eatcards', () => eatAll(true));
         mod.command.add('eat', (arg) => setAutoEat(String(arg || 'on').toLowerCase() !== 'off'));
         mod.command.add('autoeatcards', (arg) => setAutoEat(String(arg || 'on').toLowerCase() !== 'off'));
         mod.command.add('autocard', (arg, arg2) => {
@@ -304,7 +339,7 @@ module.exports = function AutoCardConsume(mod) {
                     break;
                 }
                 case 'eat':
-                    eatAll();
+                    eatAll(true);
                     break;
                 case 'auto':
                     setAutoEat(String(arg2 || '').toLowerCase() === 'on');
