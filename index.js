@@ -237,9 +237,9 @@ module.exports = function AutoCardConsume(mod) {
         if (manual) {
             // Manual eat is an explicit retry: clear attempt caps.
             for (const sent of sentDbids.values()) {
-                // Keep the amount-1 fallback if full-stack attempts
-                // already failed twice (nearly-full collection).
-                if (sent.tries >= 2) sent.small = true;
+                // Reset the attempt cap, but keep the failure count so
+                // the amount-1 fallback still engages for a nearly-full
+                // collection.
                 sent.tries = 0; sent.gaveUp = false; sent.at = 0;
             }
         }
@@ -273,8 +273,9 @@ module.exports = function AutoCardConsume(mod) {
                 // after two failed full-stack attempts, retry amount 1.
                 // Two failures first, so a briefly blocking menu doesn't
                 // degrade a normal stack to one-by-one.
-                const small = !!(prev && (prev.small || prev.tries >= 2));
-                sentDbids.set(String(item.dbid), { at: Date.now(), tries, small });
+                const fails = prev ? (prev.fails || 0) + 1 : 0;
+                const small = fails >= 2;
+                sentDbids.set(String(item.dbid), { at: Date.now(), tries, fails });
                 const amount = small ? 1 : item.amount;
                 const packet = Object.assign({}, useTemplate, {
                     id: item.id,
