@@ -18,7 +18,8 @@ That's it. All 589 Ascendant card fragment ids are baked in, no setup.
 
 ## Status
 
-v0.3.22 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.23 — v0.3.22 verified working in game on TERA Ascendant
+(2026-12-13); v0.3.23 improves the debug capture below.
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -78,8 +79,16 @@ none of it is necessary for normal use.
 - `/8 autocard learn` — record the next used item's id as a card
 - `/8 autocard cards` — list known card item ids
 - `/8 autocard forget <id>` / `forget all` — remove learned card ids
-- `/8 autocard debug` — 30-second raw client-packet log plus full
-  `C_USE_ITEM` logging, for diagnosing the right-click flow
+- `/8 autocard debug [seconds]` — raw packet capture (30s default;
+  `/8 autocard debug 60` for a minute). Auto-consume pauses during
+  the capture and restores itself after — no need to `/8 eat off`
+  first. Packets containing several known card ids are flagged
+  `COLLECTION CANDIDATE`, and those plus any large server packet are
+  logged in full (chunked hex, nothing truncated); routine traffic
+  is one short opcode/bytes line, so the Toolbox log stays pasteable.
+  Built to find the packet carrying card collection counts, so a
+  future version can skip completed (20/20) cards and consume
+  exactly the amount a nearly-full collection still needs.
 
 ## Logging
 
@@ -88,12 +97,15 @@ to the Toolbox log:
 
 - `Consumed 9x Card Fragment - Rainbow Anemone (330009)` — stack left inventory
   after a consume
-- `Failed to consume 5x Card Fragment - Kaidun (310007) after 3
+- `Failed to consume 5x Card Fragment - Kaidun (310007) after 5
   attempts ...` — consume kept failing (a menu such as the card chest
   opening sequence was blocking it, the set is already complete, or the
-  stack is no longer there). Auto mode retries every 5 seconds up to 3
+  stack is no longer there). Auto mode retries every 5 seconds up to 5
   attempts per stack, then gives up on that stack; `/8 eatcards`
-  resets the cap and retries manually.
+  resets the cap and retries manually. If a full-stack consume fails
+  twice — for example a 19/20 collection rejecting a stack larger
+  than the 1 it still needs — the module switches to consuming 1 at
+  a time until the stack is gone or the collection completes.
 - `Stack 5x Card Fragment - Kaidun (310007) no longer in inventory
   (consumed or removed); dropping it from tracking.` — a stack the
   module tried to eat vanished from a fresh inventory dump.

@@ -26,10 +26,15 @@
 //   module can capture that template.
 //
 // Discovery tools:
-//   /8 autocard debug   Arms a 30-second raw packet log (client packets
-//                       only: opcode + length) and logs every C_USE_ITEM
-//                       in full. Right-click a card and confirm a
-//                       quantity while armed, then check the Toolbox log.
+//   /8 autocard debug   Arms a raw packet log (30s default, or
+//                       /8 autocard debug 60). Auto-consume pauses for
+//                       the capture and restores itself after, so counts
+//                       cannot change mid-capture. Packets that look
+//                       like card-collection data (several known card
+//                       ids inside) and any large server packet are
+//                       logged in full, chunked so nothing truncates;
+//                       everything else is one opcode/bytes line, so
+//                       the log stays pasteable.
 //   /8 autocard learn   Toggles learn mode: the next item you use gets
 //                       its template id added to cardIds and saved to
 //                       module_settings.json automatically (Toolbox
@@ -60,7 +65,9 @@ module.exports = function AutoCardConsume(mod) {
     function persist() {
         if (!settings) return false;
         settings.enabled = enabled;
-        settings.autoEat = autoEat;
+        // During a debug capture autoEat is temporarily paused; never
+        // persist that pause as the user's preference.
+        settings.autoEat = rawPausedAutoEat === null ? autoEat : rawPausedAutoEat;
         // Only learned/extra ids go to settings; the 589 baked-in
         // fragment ids already ship in card-fragments.json.
         const baked = new Set(bakedCardIds);
@@ -84,6 +91,7 @@ module.exports = function AutoCardConsume(mod) {
     let learnNext = false;
     let rawHook = null;
     let rawTimer = null;
+    let rawPausedAutoEat = null; // autoEat value to restore after a capture
 
     // dbid (string) -> { id, amount } for inventory container 0.
     const inventory = new Map();
@@ -309,30 +317,77 @@ module.exports = function AutoCardConsume(mod) {
     }
 
     // --- Raw packet discovery ----------------------------------------------
+    // Goal: find the packet that carries card collection counts (the
+    // 19/20 UI) so a future version can skip completed cards and eat
+    // exactly the amount still needed. A full collection list is
+    // likely large and/or full of known card ids, so those packets get
+    // a complete chunked hex dump; routine traffic is one short line.
+    const bakedIdSet = new Set(bakedCardIds);
+    function cardIdsInPacket(data) {
+        const found = new Set();
+        if (!data || typeof data.readUInt32LE !== 'function') return found;
+        for (let offset = 0; offset + 4 <= data.length; offset++) {
+            const value = data.readUInt32LE(offset);
+            if (bakedIdSet.has(value)) found.add(value);
+        }
+        return found;
+    }
+
     function armRawLog(seconds) {
         disarmRawLog();
-        message(`Raw packet log armed for ${seconds}s (client + server packets).`);
+        // Pause auto-consume for the capture: eating mid-capture adds
+        // noise and changes the very counts being captured. Restored
+        // on disarm; the pause is never persisted (see persist()).
+        rawPausedAutoEat = autoEat;
+        autoEat = false;
+        clearTimeout(autoTimer);
+        let packets = 0;
+        const candidates = [];
+        message(`Raw packet log armed for ${seconds}s. Auto-consume paused until it disarms. Open your card collection window now.`);
         rawHook = mod.hook('*', 'raw', (code, data, incoming, fake) => {
-            if (fake) return;
-            // Hex dump lets us identify unknown packets and find
-            // fields inside them (e.g. card collection counts).
-            const hex = data.length <= 8192 ? data.toString('hex')
-                : `${data.subarray(0, 8192).toString('hex')}...(truncated)`;
-            log(`raw ${incoming ? 'S' : 'C'} opcode=${code} bytes=${data.length} hex=${hex}`);
+            if (fake || !data) return;
+            packets++;
+            const ids = cardIdsInPacket(data);
+            const candidate = ids.size >= 3;
+            const largeServer = incoming && data.length >= 256;
+            if (!candidate && !largeServer) {
+                log(`raw ${incoming ? 'S' : 'C'} opcode=${code} bytes=${data.length}`);
+                return;
+            }
+            if (candidate) candidates.push(code);
+            const idList = [...ids].slice(0, 20)
+                .map((id) => bakedCardNames[String(id)] ? `${id} ${bakedCardNames[String(id)]}` : String(id))
+                .join(', ');
+            log(`raw ${incoming ? 'S' : 'C'} opcode=${code} bytes=${data.length}${candidate ? ` COLLECTION CANDIDATE cardIds=${ids.size} [${idList}${ids.size > 20 ? ', ...' : ''}]` : ' (large server packet)'}`);
+            // Full hex, 1024 bytes per line: a 589-card collection
+            // packet can exceed the old 8192-byte truncation, and the
+            // tail is exactly what must not be lost.
+            const parts = Math.ceil(data.length / 1024);
+            for (let part = 0; part < parts; part++) {
+                const chunk = data.subarray(part * 1024, (part + 1) * 1024);
+                log(`raw-hex opcode=${code} part=${part + 1}/${parts} hex=${chunk.toString('hex')}`);
+            }
         });
         rawTimer = setTimeout(() => {
             disarmRawLog();
-            message('Raw packet log disarmed.');
+            message(`Raw packet log disarmed: ${packets} packets, collection candidates: ${candidates.length ? [...new Set(candidates)].join(', ') : 'none'}. Paste the Toolbox log lines from the capture.`);
         }, seconds * 1000);
     }
 
     function disarmRawLog() {
         if (rawHook) { mod.unhook(rawHook); rawHook = null; }
         if (rawTimer) { clearTimeout(rawTimer); rawTimer = null; }
+        if (rawPausedAutoEat !== null) {
+            autoEat = rawPausedAutoEat;
+            rawPausedAutoEat = null;
+        }
+        if (!config.debug) debug = false;
     }
 
     function setAutoEat(on) {
         autoEat = on;
+        // A manual toggle during a capture wins over the restore value.
+        if (rawPausedAutoEat !== null) rawPausedAutoEat = on;
         persist();
         message(`Auto-consume ${autoEat ? 'enabled: card stacks will be eaten as they appear' : 'disabled'}.`);
         if (autoEat) eatAll();
