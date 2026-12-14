@@ -77,7 +77,8 @@ module.exports = function AutoCardConsume(mod) {
     let useVersion = 3; // replaced by the version that actually hooks
     let eating = false;
     let autoTimer = null;
-    const sentDbids = new Set();
+    const sentDbids = new Map(); // dbid -> timestamp sent; expires so failed consumes retry
+    const retryMs = (config.autoRetryMs || 5000);
     let learnNext = false;
     let rawHook = null;
     let rawTimer = null;
@@ -168,9 +169,15 @@ module.exports = function AutoCardConsume(mod) {
 
     // --- Eat: consume stacks without the dialog -----------------------------
     function cardStacks() {
-        return [...inventory.values()].filter(
-            (item) => cardIds.has(item.id) && !sentDbids.has(String(item.dbid))
-        );
+        const now = Date.now();
+        return [...inventory.values()].filter((item) => {
+            if (!cardIds.has(item.id)) return false;
+            const sentAt = sentDbids.get(String(item.dbid));
+            // Recently sent: assume in flight. Older than 2 retry cycles
+            // and still in inventory means the consume failed (e.g. a
+            // card chest menu was open) — allow a retry.
+            return !sentAt || now - sentAt > retryMs * 2;
+        });
     }
 
     function eatAll() {
@@ -182,13 +189,22 @@ module.exports = function AutoCardConsume(mod) {
         const stacks = cardStacks();
         if (!stacks.length) {
             if (!autoEat) message('No card stacks in inventory to consume.');
+            else if ([...inventory.values()].some((item) => cardIds.has(item.id))) {
+                // Stacks remain but were sent recently; if they are still
+                // here next sweep, the consume failed and we retry.
+                clearTimeout(autoTimer);
+                autoTimer = setTimeout(eatAll, retryMs);
+            }
             return;
         }
         eating = true;
-        message(`Consuming ${stacks.length} card stack(s)...`);
+        // In auto mode retries can repeat while a menu blocks consuming;
+        // keep those in the log instead of spamming chat.
+        if (autoEat) log(`Consuming ${stacks.length} card stack(s)...`);
+        else message(`Consuming ${stacks.length} card stack(s)...`);
         stacks.forEach((item, i) => {
             setTimeout(() => {
-                sentDbids.add(String(item.dbid));
+                sentDbids.set(String(item.dbid), Date.now());
                 const packet = Object.assign({}, useTemplate, {
                     id: item.id,
                     dbid: item.dbid,
@@ -198,7 +214,13 @@ module.exports = function AutoCardConsume(mod) {
                 delete packet.$modified; delete packet.$silenced;
                 mod.send('C_USE_ITEM', useVersion, packet);
                 if (debug) log(`eat: sent C_USE_ITEM id=${item.id} amount=${item.amount}`);
-                if (i === stacks.length - 1) eating = false;
+                if (i === stacks.length - 1) {
+                    eating = false;
+                    if (autoEat) {
+                        clearTimeout(autoTimer);
+                        autoTimer = setTimeout(eatAll, retryMs);
+                    }
+                }
             }, i * 150);
         });
     }

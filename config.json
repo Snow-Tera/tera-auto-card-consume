@@ -1,1 +1,10 @@
-{"cardIds":[],"debug":false,"enabled":true,"versions":{"C_USE_ITEM":3,"S_ITEMLIST":6}}
+{
+  "cardIds": [],
+  "debug": false,
+  "enabled": true,
+  "versions": {
+    "C_USE_ITEM": 3,
+    "S_ITEMLIST": 6
+  },
+  "autoRetryMs": 5000
+}
