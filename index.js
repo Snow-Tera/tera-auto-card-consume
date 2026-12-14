@@ -5,18 +5,25 @@
 // Goal: right-click a card stack in your inventory and consume the whole
 // stack, without the quantity dialog slowing you down.
 //
-// How it works (v0.1):
+// How it works (v0.3):
 //   The quantity you pick in the dialog ends up in the `amount` field of
 //   C_USE_ITEM. This module hooks that packet: when the item is a card
 //   (template id listed in config.json -> cardIds), it rewrites `amount`
 //   to the full stack size, tracked from S_ITEMLIST. Whatever quantity
 //   you confirm, the server receives the whole stack.
 //
-//   If right-clicking a card sends C_USE_ITEM immediately (before any
-//   dialog), the rewrite happens on that first packet and the stack is
-//   gone in one click. If the dialog is client-side and C_USE_ITEM only
-//   fires after you confirm, use the debug tools below to find out what
-//   actually happens on right-click, and we adapt from there.
+//   Verified on Ascendant (2026-12-13): the quantity dialog is purely
+//   client-side. Right-click sends no packet (the 62-byte opcode 30152
+//   seen in debug logs is the hover tooltip request, dbid at offset 10),
+//   so no network hook can intercept the click itself. Two ways around
+//   the dialog:
+//     /8 autocard eat        Consume every card stack in inventory now.
+//     /8 autocard auto on    Consume card stacks automatically whenever
+//                            they appear in inventory.
+//   Both replay your last real C_USE_ITEM as a template (same gameId,
+//   target, position fields) with each stack's id/dbid/amount, staggered
+//   150ms apart. Consume one card manually once per session first so the
+//   module can capture that template.
 //
 // Discovery tools:
 //   /8 autocard debug   Arms a 30-second raw packet log (client packets
@@ -51,6 +58,7 @@ module.exports = function AutoCardConsume(mod) {
     function persist() {
         if (!settings) return false;
         settings.enabled = enabled;
+        settings.autoEat = autoEat;
         // Only learned/extra ids go to settings; the 589 baked-in
         // fragment ids already ship in card-fragments.json.
         const baked = new Set(bakedCardIds);
@@ -64,6 +72,12 @@ module.exports = function AutoCardConsume(mod) {
         }
     }
     let debug = !!config.debug;
+    let autoEat = !!(settings && settings.autoEat);
+    let useTemplate = null; // last real C_USE_ITEM event, replayed by eat/auto
+    let useVersion = 3; // replaced by the version that actually hooks
+    let eating = false;
+    let autoTimer = null;
+    const sentDbids = new Set();
     let learnNext = false;
     let rawHook = null;
     let rawTimer = null;
@@ -96,7 +110,7 @@ module.exports = function AutoCardConsume(mod) {
             try {
                 const handle = mod.hook(name, version, callback);
                 log(`Hooked ${name} definition v${version}`);
-                return handle;
+                return { handle, version };
             } catch (err) {
                 lastError = err;
             }
@@ -111,13 +125,18 @@ module.exports = function AutoCardConsume(mod) {
         if (event.container !== 0) return; // 0 = inventory
         for (const item of event.items || []) {
             const key = String(item.dbid);
-            if (!item.amount) inventory.delete(key);
-            else inventory.set(key, { id: item.id, amount: item.amount });
+            if (!item.amount) { inventory.delete(key); sentDbids.delete(key); }
+            else inventory.set(key, { id: item.id, dbid: item.dbid, amount: item.amount });
+        }
+        if (enabled && autoEat && useTemplate) {
+            clearTimeout(autoTimer);
+            autoTimer = setTimeout(eatAll, 1000);
         }
     });
 
     // --- The consume hook ---------------------------------------------------
-    hookAnyVersion('C_USE_ITEM', versions.C_USE_ITEM, (event) => {
+    useVersion = hookAnyVersion('C_USE_ITEM', versions.C_USE_ITEM, (event) => {
+        if (!event.$fake) useTemplate = Object.assign({}, event);
         if (debug || learnNext) {
             log('C_USE_ITEM', JSON.stringify({
                 id: event.id,
@@ -145,7 +164,44 @@ module.exports = function AutoCardConsume(mod) {
         if (debug) log(`Rewriting amount ${event.amount} -> ${stack.amount} for item ${event.id}`);
         event.amount = stack.amount;
         return true; // pass modified packet
-    });
+    }).version;
+
+    // --- Eat: consume stacks without the dialog -----------------------------
+    function cardStacks() {
+        return [...inventory.values()].filter(
+            (item) => cardIds.has(item.id) && !sentDbids.has(String(item.dbid))
+        );
+    }
+
+    function eatAll() {
+        if (eating) return;
+        if (!useTemplate) {
+            message('No C_USE_ITEM template yet: consume one card manually first, then eat/auto will work this session.');
+            return;
+        }
+        const stacks = cardStacks();
+        if (!stacks.length) {
+            if (!autoEat) message('No card stacks in inventory to consume.');
+            return;
+        }
+        eating = true;
+        message(`Consuming ${stacks.length} card stack(s)...`);
+        stacks.forEach((item, i) => {
+            setTimeout(() => {
+                sentDbids.add(String(item.dbid));
+                const packet = Object.assign({}, useTemplate, {
+                    id: item.id,
+                    dbid: item.dbid,
+                    amount: item.amount,
+                });
+                delete packet.$fake; delete packet.$incoming;
+                delete packet.$modified; delete packet.$silenced;
+                mod.send('C_USE_ITEM', useVersion, packet);
+                if (debug) log(`eat: sent C_USE_ITEM id=${item.id} amount=${item.amount}`);
+                if (i === stacks.length - 1) eating = false;
+            }, i * 150);
+        });
+    }
 
     // --- Raw packet discovery ----------------------------------------------
     function armRawLog(seconds) {
@@ -199,6 +255,16 @@ module.exports = function AutoCardConsume(mod) {
                     }
                     break;
                 }
+                case 'eat':
+                    eatAll();
+                    break;
+                case 'auto': {
+                    autoEat = String(arg2 || '').toLowerCase() === 'on';
+                    persist();
+                    message(`Auto-consume ${autoEat ? 'enabled: card stacks will be eaten as they appear' : 'disabled'}.`);
+                    if (autoEat) eatAll();
+                    break;
+                }
                 case 'debug':
                     debug = true;
                     armRawLog(30);
@@ -214,7 +280,7 @@ module.exports = function AutoCardConsume(mod) {
                     break;
                 }
                 default:
-                    message(`Auto Card Consume is ${enabled ? 'enabled' : 'disabled'}. Commands: on, off, debug, learn, cards, forget <id|all>.`);
+                    message(`Auto Card Consume is ${enabled ? 'enabled' : 'disabled'}. Commands: eat, auto on|off, on, off, debug, learn, cards, forget <id|all>.`);
             }
         });
     }
