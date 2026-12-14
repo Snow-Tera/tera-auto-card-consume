@@ -271,8 +271,9 @@ module.exports = function AutoCardConsume(mod) {
     // --- Commands ------------------------------------------------------------
     if (mod.command) {
         // Short aliases: /8 eatcards == /8 autocard eat
-        //                /8 autoeatcards [on|off] == /8 autocard auto on|off
+        //                /8 eat [off] == /8 autocard auto on|off
         mod.command.add('eatcards', () => eatAll());
+        mod.command.add('eat', (arg) => setAutoEat(String(arg || 'on').toLowerCase() !== 'off'));
         mod.command.add('autoeatcards', (arg) => setAutoEat(String(arg || 'on').toLowerCase() !== 'off'));
         mod.command.add('autocard', (arg, arg2) => {
             switch ((arg || '').toLowerCase()) {
