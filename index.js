@@ -119,7 +119,7 @@ module.exports = function AutoCardConsume(mod) {
     // S_ITEMLIST v6, for example). Try the configured version first,
     // then walk down until one sticks, and log which version won.
     function hookAnyVersion(name, preferred, callback) {
-        const candidates = [...new Set([preferred, 7, 6, 5, 4, 3, 2, 1])];
+        const candidates = [...new Set([preferred, 7, 6, 5, 4, 3, 2, 1, 14, 13, 12, 11, 10, 9, 8])];
         let lastError = null;
         for (const version of candidates) {
             try {
@@ -399,6 +399,21 @@ module.exports = function AutoCardConsume(mod) {
         persist();
         message(`Auto-consume ${autoEat ? 'enabled: card stacks will be eaten as they appear' : 'disabled'}.`);
         if (autoEat) eatAll();
+    }
+
+    // --- Login state message -------------------------------------------------
+    // Tell the player which way auto-consume is set, once per login,
+    // shortly after entering the world so the chat is ready.
+    try {
+        hookAnyVersion('S_LOGIN', 14, () => {
+            setTimeout(() => {
+                if (!enabled) message('Auto Card Consume is disabled (/8 autocard on to enable).');
+                else if (autoEat) message('Auto Card Consume: auto-consume is ON (/8 eat off to stop).');
+                else message('Auto Card Consume: auto-consume is OFF (/8 eat to start).');
+            }, 3000);
+        });
+    } catch (err) {
+        log('S_LOGIN hook unavailable; no login state message.', err && err.message);
     }
 
     // --- Commands ------------------------------------------------------------
