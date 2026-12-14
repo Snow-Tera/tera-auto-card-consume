@@ -17,7 +17,7 @@ That's it. All 589 Ascendant card fragment ids are baked in, no setup.
 
 ## Status
 
-v0.3.13 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.14 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -41,7 +41,9 @@ complete, so there are no extra guardrails.
 ## Install
 
 1. Close TERA Toolbox.
-2. Copy this folder into `<Toolbox>\mods\` as `auto-card-consume`.
+2. Copy this folder into `<Toolbox>\mods\` as `auto-card-consume`
+   (rename it if the ZIP extracted as `tera-auto-card-consume-main`;
+   the folder name should stay stable across updates).
 3. Start Toolbox and launch TERA through it.
 
 ## First run
