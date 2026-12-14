@@ -5,19 +5,18 @@ the whole stack, without picking a quantity every time.
 
 ## Status
 
-v0.2.0 — all 589 Ascendant card fragment item ids baked in
+v0.3.1 — verified working in game on TERA Ascendant (2026-12-13).
+
+All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
-database), so no setup or learning is needed for fragments. Still needs
-in-game verification of two things:
+database), so no setup or learning is needed for fragments. Packet
+definition versions are auto-detected at load (Ascendant: `S_ITEMLIST`
+v4, `C_USE_ITEM` v3).
 
-1. Whether right-clicking a card sends `C_USE_ITEM` immediately, or the
-   quantity dialog is client-side and the packet only fires on confirm.
-2. The correct packet definition versions for your server/patch
-   (`C_USE_ITEM` and `S_ITEMLIST`, set in `config.json`).
-
-The module ships with discovery tools for exactly this (see below). If the
-packet flow differs from the assumption, the debug log will show it and the
-hook gets adapted.
+The quantity dialog is purely client-side — right-click sends no packet
+(the 62-byte opcode 30152 in debug logs is the hover tooltip request) —
+so the dialog cannot be intercepted. Instead, `eat`/`auto` bypass it
+entirely by replaying your last real `C_USE_ITEM` as a template.
 
 ## How it works
 
@@ -35,9 +34,13 @@ complete, so there are no extra guardrails.
 
 ## First run
 
-Nothing to set up: every Ascendant card fragment id ships in
-`card-fragments.json`. Right-click a fragment stack and the whole stack
-is consumed.
+Consume one card manually once per session (right-click + OK; the whole
+stack is consumed regardless of the quantity you confirm). That captures
+the packet template. Then:
+
+- `/8 autocard eat` — consume every card stack in inventory, no dialogs
+- `/8 autocard auto on` — consume card stacks automatically as they
+  appear in inventory (persists across restarts)
 
 `/8 autocard learn` remains as a fallback for anything not in the baked
 list (for example complete cards): type it, consume one manually, and
@@ -46,6 +49,8 @@ the id is saved to `module_settings.json` automatically.
 ## Commands
 
 - `/8 autocard` — status
+- `/8 autocard eat` — consume all card stacks in inventory now
+- `/8 autocard auto on` / `auto off` — auto-consume stacks as they appear
 - `/8 autocard on` / `off` — enable/disable
 - `/8 autocard learn` — record the next used item's id as a card
 - `/8 autocard cards` — list known card item ids
