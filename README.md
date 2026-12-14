@@ -17,7 +17,7 @@ That's it. All 589 Ascendant card fragment ids are baked in, no setup.
 
 ## Status
 
-v0.3.10 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.11 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -60,6 +60,13 @@ the id is saved to `module_settings.json` automatically.
 
 ## Commands
 
+You only need two commands: `/8 eatcards` and `/8 eat` (see Quick
+start). Everything below is optional — the full `/8 autocard ...`
+command set exists for status checks, debugging, and edge cases, and
+none of it is necessary for normal use.
+
+- `/8 eatcards` — consume all card stacks in inventory now
+- `/8 eat` / `/8 eat off` — auto-consume stacks as they appear
 - `/8 autocard` — status
 - `/8 autocard eat` — consume all card stacks in inventory now (alias: `/8 eatcards`)
 - `/8 autocard auto on` / `auto off` — auto-consume stacks as they appear (alias: `/8 eat`, `/8 eat off`)
