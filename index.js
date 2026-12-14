@@ -136,6 +136,17 @@ module.exports = function AutoCardConsume(mod) {
                 const prevStack = inventory.get(key);
                 if (prevStack && item.amount < prevStack.amount && sentDbids.has(key)) {
                     message(`Consumed ${prevStack.amount - item.amount}x ${cardLabel(item.id)}`);
+                    // Progress: reset the attempt cap so amount-1 mode
+                    // keeps eating one at a time until the stack is gone
+                    // or the collection completes (then attempts fail and
+                    // the cap stops it). Failure count stays, so it
+                    // remains in amount-1 mode for this stack.
+                    const sent = sentDbids.get(key);
+                    sent.tries = 0; sent.gaveUp = false; sent.at = 0;
+                    if (enabled && autoEat && useTemplate) {
+                        clearTimeout(autoTimer);
+                        autoTimer = setTimeout(eatAll, 500);
+                    }
                 }
                 inventory.set(key, { id: item.id, dbid: item.dbid, amount: item.amount });
             }
