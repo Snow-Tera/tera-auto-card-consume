@@ -1,16 +1,17 @@
 {
   "author": "symtato",
   "description": "Right-click a card stack to consume the whole stack, skipping the quantity selection.",
-  "disableAutoUpdate": true,
+  "disableAutoUpdate": false,
   "name": "Auto Card Consume",
   "servers": [
-    ""
+    "https://raw.githubusercontent.com/symtato/auto-card-consume/main/"
   ],
-  "version": "0.3.8",
+  "version": "0.3.9",
   "options": {
     "settingsVersion": 1,
     "settingsFile": "module_settings.json",
     "settingsMigrator": "module_settings_migrator.js",
     "settingsAutosaveOnClose": true
-  }
+  },
+  "supportUrl": "https://github.com/symtato/auto-card-consume/issues"
 }
