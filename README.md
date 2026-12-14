@@ -19,7 +19,7 @@ module asks first with clickable Yes/No links in proxy chat.
 
 ## Status
 
-v0.4.2 — verified working in game on TERA Ascendant (2026-12-13).
+v0.4.3 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -120,7 +120,7 @@ none of it is necessary for normal use.
 Every stack's fate is shown in the in-game proxy chat and written
 to the Toolbox log:
 
-- `Consumed 9x Card Fragment - Rainbow Anemone (330009, Common) — collection 20/20, complete` — stack left inventory
+- `Consumed 9x Card Fragment - Rainbow Anemone (Common) — collection 20/20, complete` — stack left inventory
   after a consume
 - `Failed to consume 5x Card Fragment - Kaidun (310007, Common) after 5
   attempts ...` — consume kept failing (a menu such as the card chest
@@ -135,7 +135,7 @@ to the Toolbox log:
   (consumed or removed); dropping it from tracking.` — a stack the
   module tried to eat vanished from a fresh inventory dump.
 
-Logs show the card name, item id, rarity, and collection progress after the consume, e.g. `Consumed 5x Card Fragment - Legate Mureksark (310010, Common) — collection 15/20`.
+Chat shows the card name, rarity, and collection progress after the consume, e.g. `Consumed 5x Card Fragment - Legate Mureksark (Common) — collection 15/20`. The Toolbox log keeps the item id too.
 
 ## Config
 

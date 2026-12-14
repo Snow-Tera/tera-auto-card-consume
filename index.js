@@ -122,7 +122,11 @@ module.exports = function AutoCardConsume(mod) {
     }
 
     function message(text) {
-        if (mod.command && mod.command.message) mod.command.message(text);
+        // Proxy chat stays clean: strip the item id from card labels
+        // ("(310014, Common)" -> "(Common)"). The Toolbox log keeps
+        // the full text with id for debugging.
+        const chatText = text.replace(/ \(\d+, /g, ' (');
+        if (mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }
 
