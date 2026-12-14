@@ -18,7 +18,7 @@ That's it. All 589 Ascendant card fragment ids are baked in, no setup.
 
 ## Status
 
-v0.3.16 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.17 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -85,19 +85,19 @@ none of it is necessary for normal use.
 
 Every stack's fate is written to the Toolbox log:
 
-- `Consumed 9x Card Fragment 330009 (Fish)` — stack left inventory
+- `Consumed 9x Card Fragment - Rainbow Anemone (330009)` — stack left inventory
   after a consume
-- `Failed to consume 5x Card Fragment 310007 (Monsters) after 3
+- `Failed to consume 5x Card Fragment - Kaidun (310007) after 3
   attempts ...` — consume kept failing (a menu such as the card chest
   opening sequence was blocking it, the set is already complete, or the
   stack is no longer there). Auto mode retries every 5 seconds up to 3
   attempts per stack, then gives up on that stack; `/8 eatcards`
   resets the cap and retries manually.
-- `Stack 5x Card Fragment 310007 (Monsters) no longer in inventory
+- `Stack 5x Card Fragment - Kaidun (310007) no longer in inventory
   (consumed or removed); dropping it from tracking.` — a stack the
   module tried to eat vanished from a fresh inventory dump.
 
-Logs show item id and category, not card name.
+Logs show the card name and item id, e.g. `Consumed 5x Card Fragment - Legate Mureksark (310010)`.
 
 ## Config
 

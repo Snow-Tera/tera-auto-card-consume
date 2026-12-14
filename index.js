@@ -42,7 +42,9 @@ const config = require('./config.json');
 // https://ascendanttera.com/items/?category=Cards+%26+collectibles&type=Card+fragment
 // Baked in so the mod works with zero setup; learn mode remains as a
 // fallback for anything not in this list (e.g. complete cards).
-const bakedCardIds = require('./card-fragments.json').ids;
+const bakedData = require('./card-fragments.json');
+const bakedCardIds = bakedData.ids;
+const bakedCardNames = bakedData.names || {};
 
 module.exports = function AutoCardConsume(mod) {
     // Persistent state lives in Toolbox settings (module_settings.json,
@@ -187,7 +189,8 @@ module.exports = function AutoCardConsume(mod) {
             : id < 340000 ? 'Fish'
             : id < 360000 ? 'Locations'
             : 'Pets & Special';
-        return `Card Fragment ${id} (${cat})`;
+        const name = bakedCardNames[String(id)];
+        return name ? `Card Fragment - ${name} (${id})` : `Card Fragment ${id} (${cat})`;
     }
 
     // Called when a tracked stack leaves inventory: if we sent a consume
