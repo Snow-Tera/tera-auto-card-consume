@@ -77,7 +77,7 @@ module.exports = function AutoCardConsume(mod) {
     let useVersion = 3; // replaced by the version that actually hooks
     let eating = false;
     let autoTimer = null;
-    const sentDbids = new Map(); // dbid -> timestamp sent; expires so failed consumes retry
+    const sentDbids = new Map(); // dbid -> {at, tries}; expires so failed consumes retry, capped
     const retryMs = (config.autoRetryMs || 5000);
     let learnNext = false;
     let rawHook = null;
@@ -122,12 +122,23 @@ module.exports = function AutoCardConsume(mod) {
     // --- Inventory tracking -------------------------------------------------
     // S_ITEMLIST arrives in batches (first/more flags). We merge entries;
     // amount 0 means the slot was emptied.
+    let batchSeen = null; // dbids seen in the current full-dump batch
     hookAnyVersion('S_ITEMLIST', versions.S_ITEMLIST, (event) => {
         if (event.container !== 0) return; // 0 = inventory
+        if (event.first) batchSeen = new Set();
         for (const item of event.items || []) {
             const key = String(item.dbid);
+            if (batchSeen) batchSeen.add(key);
             if (!item.amount) { inventory.delete(key); sentDbids.delete(key); }
             else inventory.set(key, { id: item.id, dbid: item.dbid, amount: item.amount });
+        }
+        if (batchSeen && !event.more) {
+            // End of a full dump: anything tracked but not in the dump
+            // is gone (consumed, removed, moved) — drop the phantom.
+            for (const key of [...inventory.keys()]) {
+                if (!batchSeen.has(key)) { inventory.delete(key); sentDbids.delete(key); }
+            }
+            batchSeen = null;
         }
         if (enabled && autoEat && useTemplate) {
             clearTimeout(autoTimer);
@@ -172,11 +183,13 @@ module.exports = function AutoCardConsume(mod) {
         const now = Date.now();
         return [...inventory.values()].filter((item) => {
             if (!cardIds.has(item.id)) return false;
-            const sentAt = sentDbids.get(String(item.dbid));
+            const sent = sentDbids.get(String(item.dbid));
             // Recently sent: assume in flight. Older than 2 retry cycles
             // and still in inventory means the consume failed (e.g. a
-            // card chest menu was open) — allow a retry.
-            return !sentAt || now - sentAt > retryMs * 2;
+            // card chest menu was open) — allow a retry, but cap attempts
+            // so a stale inventory entry can't spam the server forever
+            // (the game replies "Nothing there." to phantom consumes).
+            return !sent || (sent.tries < 3 && now - sent.at > retryMs * 2);
         });
     }
 
@@ -204,7 +217,8 @@ module.exports = function AutoCardConsume(mod) {
         else message(`Consuming ${stacks.length} card stack(s)...`);
         stacks.forEach((item, i) => {
             setTimeout(() => {
-                sentDbids.set(String(item.dbid), Date.now());
+                const prev = sentDbids.get(String(item.dbid));
+                sentDbids.set(String(item.dbid), { at: Date.now(), tries: (prev ? prev.tries : 0) + 1 });
                 const packet = Object.assign({}, useTemplate, {
                     id: item.id,
                     dbid: item.dbid,
