@@ -280,13 +280,14 @@ module.exports = function AutoCardConsume(mod) {
     // --- Raw packet discovery ----------------------------------------------
     function armRawLog(seconds) {
         disarmRawLog();
-        message(`Raw packet log armed for ${seconds}s. Right-click a card stack and confirm a quantity now.`);
+        message(`Raw packet log armed for ${seconds}s (client + server packets).`);
         rawHook = mod.hook('*', 'raw', (code, data, incoming, fake) => {
-            if (incoming || fake) return; // client -> server only
-            // Hex dump lets us identify unknown packets (e.g. the
-            // right-click packet that precedes the quantity dialog)
-            // and find item id / dbid fields inside them.
-            log(`raw C opcode=${code} bytes=${data.length} hex=${data.toString('hex')}`);
+            if (fake) return;
+            // Hex dump lets us identify unknown packets and find
+            // fields inside them (e.g. card collection counts).
+            const hex = data.length <= 8192 ? data.toString('hex')
+                : `${data.subarray(0, 8192).toString('hex')}...(truncated)`;
+            log(`raw ${incoming ? 'S' : 'C'} opcode=${code} bytes=${data.length} hex=${hex}`);
         });
         rawTimer = setTimeout(() => {
             disarmRawLog();
@@ -349,7 +350,7 @@ module.exports = function AutoCardConsume(mod) {
                     break;
                 case 'debug':
                     debug = true;
-                    armRawLog(30);
+                    armRawLog(Math.min(300, Math.max(5, parseInt(arg2, 10) || 30)));
                     break;
                 case 'learn':
                     learnNext = true;
