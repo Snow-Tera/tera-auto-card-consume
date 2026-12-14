@@ -95,7 +95,7 @@ none of it is necessary for normal use.
 Every stack's fate is shown in the in-game proxy chat and written
 to the Toolbox log:
 
-- `Consumed 9x Card Fragment - Rainbow Anemone (330009)` — stack left inventory
+- `Consumed 9x Card Fragment - Rainbow Anemone (330009, Common)` — stack left inventory
   after a consume
 - `Failed to consume 5x Card Fragment - Kaidun (310007) after 5
   attempts ...` — consume kept failing (a menu such as the card chest
@@ -106,7 +106,7 @@ to the Toolbox log:
   twice — for example a 19/20 collection rejecting a stack larger
   than the 1 it still needs — the module switches to consuming 1 at
   a time until the stack is gone or the collection completes.
-- `Stack 5x Card Fragment - Kaidun (310007) no longer in inventory
+- `Stack 5x Card Fragment - Kaidun (310007, Common) no longer in inventory
   (consumed or removed); dropping it from tracking.` — a stack the
   module tried to eat vanished from a fresh inventory dump.
 
@@ -119,6 +119,9 @@ Logs show the card name and item id, e.g. `Consumed 5x Card Fragment - Legate Mu
 - `enabled` — start enabled (only used until the on/off command saves a
   preference to `module_settings.json`)
 - `debug` — log every `C_USE_ITEM`
+- `confirmRare` — ask before auto-consuming rare (blue) card
+  stacks, with clickable Yes/No in proxy chat (default `true`).
+  No means not asked again for that stack this session.
 - `autoEat` — fresh-install default for auto-consume (default
   `true`). A player's saved `/8 eat` / `/8 eat off` choice always
   wins over this; it only decides the very first run.

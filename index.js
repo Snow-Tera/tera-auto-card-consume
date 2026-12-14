@@ -96,6 +96,10 @@ module.exports = function AutoCardConsume(mod) {
     let rawHook = null;
     let rawTimer = null;
     let rawPausedAutoEat = null; // autoEat value to restore after a capture
+    const rarePrompted = new Set(); // dbids with a pending rare prompt
+    const rareDeclined = new Set(); // dbids the player said No to
+    const rareApproved = new Set(); // dbids the player said Yes to
+    const confirmRare = config.confirmRare !== false;
 
     // dbid (string) -> { id, amount } for inventory container 0.
     const inventory = new Map();
@@ -210,6 +214,12 @@ module.exports = function AutoCardConsume(mod) {
     }).version;
 
     // --- Consume logging ----------------------------------------------------
+    // Rarity by id series, verified against the Ascendant item
+    // database: base series common, +1000 uncommon, +2000 rare.
+    function cardRarity(id) {
+        const series = Math.floor(id / 1000) % 10;
+        return series === 2 ? 'Rare' : series === 1 ? 'Uncommon' : 'Common';
+    }
     // Category by id range, from the Ascendant item database layout.
     function cardLabel(id) {
         const cat = id < 310000 ? 'Characters'
@@ -219,7 +229,7 @@ module.exports = function AutoCardConsume(mod) {
             : id < 360000 ? 'Locations'
             : 'Pets & Special';
         const name = bakedCardNames[String(id)];
-        return name ? `Card Fragment - ${name} (${id})` : `Card Fragment ${id} (${cat})`;
+        return name ? `Card Fragment - ${name} (${id}, ${cardRarity(id)})` : `Card Fragment ${id} (${cat}, ${cardRarity(id)})`;
     }
 
     // Called when a tracked stack leaves inventory: if we sent a consume
@@ -235,10 +245,24 @@ module.exports = function AutoCardConsume(mod) {
     }
 
     // --- Eat: consume stacks without the dialog -----------------------------
+    function promptRare(item) {
+        const key = String(item.dbid);
+        if (rarePrompted.has(key) || rareDeclined.has(key)) return;
+        rarePrompted.add(key);
+        message(`Rare card stack: ${item.amount}x ${cardLabel(item.id)}. Consume it? `
+            + `<a href="admincommand:/8 autocard rare yes ${key}">[Yes]</a> `
+            + `<a href="admincommand:/8 autocard rare no ${key}">[No]</a>`);
+    }
+
     function cardStacks() {
         const now = Date.now();
         return [...inventory.values()].filter((item) => {
             if (!cardIds.has(item.id)) return false;
+            if (confirmRare && cardRarity(item.id) === 'Rare'
+                && !rareApproved.has(String(item.dbid))) {
+                promptRare(item);
+                return false;
+            }
             const sent = sentDbids.get(String(item.dbid));
             // Recently sent: assume in flight. Older than 2 retry cycles
             // and still in inventory means the consume failed (e.g. a
@@ -256,7 +280,7 @@ module.exports = function AutoCardConsume(mod) {
         });
     }
 
-    function eatAll(manual) {
+    function eatAll(manual, onlyDbid) {
         if (manual) {
             // Manual eat is an explicit retry: clear attempt caps.
             for (const sent of sentDbids.values()) {
@@ -271,7 +295,7 @@ module.exports = function AutoCardConsume(mod) {
             message('No C_USE_ITEM template yet: consume one card manually first, then eat/auto will work this session.');
             return;
         }
-        const stacks = cardStacks();
+        const stacks = cardStacks().filter((item) => !onlyDbid || String(item.dbid) === onlyDbid);
         if (!stacks.length) {
             if (!autoEat) message('No card stacks in inventory to consume.');
             else if ([...inventory.values()].some((item) => cardIds.has(item.id))) {
@@ -423,7 +447,7 @@ module.exports = function AutoCardConsume(mod) {
         mod.command.add('eatcards', () => eatAll(true));
         mod.command.add('eat', (arg) => setAutoEat(String(arg || 'on').toLowerCase() !== 'off'));
         mod.command.add('autoeatcards', (arg) => setAutoEat(String(arg || 'on').toLowerCase() !== 'off'));
-        mod.command.add('autocard', (arg, arg2) => {
+        mod.command.add('autocard', (arg, arg2, arg3) => {
             switch ((arg || '').toLowerCase()) {
                 case 'on':
                     enabled = true;
@@ -454,6 +478,23 @@ module.exports = function AutoCardConsume(mod) {
                 case 'eat':
                     eatAll(true);
                     break;
+                case 'rare': {
+                    const answer = String(arg2 || '').toLowerCase();
+                    const key = String(arg3 || '');
+                    const item = inventory.get(key);
+                    rarePrompted.delete(key);
+                    if (answer === 'yes' && item) {
+                        rareApproved.add(key);
+                        message(`Consuming rare stack: ${item.amount}x ${cardLabel(item.id)}`);
+                        eatAll(true, key);
+                    } else if (answer === 'no') {
+                        rareDeclined.add(key);
+                        message(item
+                            ? `Keeping rare stack: ${item.amount}x ${cardLabel(item.id)} (won't ask again this session).`
+                            : 'Keeping that rare stack (won\'t ask again this session).');
+                    }
+                    break;
+                }
                 case 'auto':
                     setAutoEat(String(arg2 || '').toLowerCase() === 'on');
                     break;
