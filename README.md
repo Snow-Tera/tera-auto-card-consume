@@ -1,11 +1,23 @@
 # Auto Card Consume
 
-TERA Toolbox module: right-click a card stack in your inventory and consume
-the whole stack, without picking a quantity every time.
+TERA Toolbox module for TERA Ascendant: consume whole card fragment
+stacks without the quantity dialog.
+
+## Quick start
+
+1. Install (below), launch TERA through Toolbox.
+2. Consume one card manually once (right-click + OK) so the module
+   captures the packet template for the session.
+3. Then either:
+   - `/8 eatcards` — consume every card stack in your inventory now, or
+   - `/8 eat` — auto-consume card stacks as they appear in your
+     inventory (`/8 eat off` to stop; persists across restarts).
+
+That's it. All 589 Ascendant card fragment ids are baked in, no setup.
 
 ## Status
 
-v0.3.8 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.10 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item

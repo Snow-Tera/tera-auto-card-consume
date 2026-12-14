@@ -6,7 +6,7 @@
   "servers": [
     "https://raw.githubusercontent.com/symtato/auto-card-consume/main/"
   ],
-  "version": "0.3.9",
+  "version": "0.3.10",
   "options": {
     "settingsVersion": 1,
     "settingsFile": "module_settings.json",
