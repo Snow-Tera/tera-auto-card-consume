@@ -6,9 +6,7 @@ stacks without the quantity dialog.
 ## Quick start
 
 1. Install (below), launch TERA through Toolbox.
-2. Consume one card manually once (right-click + OK) so the module
-   captures the packet template for the session.
-3. Automatic consumption is on by default from here:
+2. Automatic consumption is on by default from here:
    - `/8 eat` — auto-consume card stacks as they appear in your
      inventory (on by default; `/8 eat off` to stop; persists across
      restarts), or
@@ -50,9 +48,11 @@ complete, so there are no extra guardrails.
 
 ## First run
 
-Consume one card manually once per session (right-click + OK; the whole
-stack is consumed regardless of the quantity you confirm). That captures
-the packet template. Then:
+In practice there is no setup step: the module captures its packet
+template from the first item you use each session (any item, not just a
+card), which has normally already happened by the time card fragments
+drop. Only if it ever says "No C_USE_ITEM template yet" do you need to
+use an item once manually, then:
 
 - `/8 eat` — consume card stacks automatically as they appear in
   inventory (on by default; persists across restarts; `/8 eat off`
