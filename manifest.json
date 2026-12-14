@@ -1,8 +1,8 @@
 {
   "files": {
-    "index.js": "518fb280e5496615da7722a4904fbfefa5b881e9133787b7558381c06979d8e4",
-    "module.json": "a075ca99f6d998ac6ff3182b61d88f9b0422fec94038c002a5c2280f9655471c",
-    "README.md": "0646bd5f0658c1e01f854ea1c0473fcf5ba9810faaaa51293c796ca798376096",
+    "index.js": "ad0ee3bfd1baa578e597fb4c285dc9715dbefce2e05bdb3731acdc1dac3918b5",
+    "module.json": "009fa841cd9f2282e06765f861108c2a22a0feb212d7ebe6f527df0e5a32a6a2",
+    "README.md": "ff6a6f75d4818f5dc3b564d45edcbc9aaa7287685a4a85f09153aaaebcb76cde",
     "module_settings_migrator.js": "3c3e69cb7b8e822650f8d31fdc0aafe8452a2ada21a99ba0b3909eee1b64c080",
     "card-fragments.json": "ad8c0979847067d77e3cef982b2a55e5f75153a2acba067cd485450e05086e4e"
   },

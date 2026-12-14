@@ -132,7 +132,13 @@ module.exports = function AutoCardConsume(mod) {
             const key = String(item.dbid);
             if (batchSeen) batchSeen.add(key);
             if (!item.amount) { noteStackGone(key, inventory.get(key), true); inventory.delete(key); }
-            else inventory.set(key, { id: item.id, dbid: item.dbid, amount: item.amount });
+            else {
+                const prevStack = inventory.get(key);
+                if (prevStack && item.amount < prevStack.amount && sentDbids.has(key)) {
+                    message(`Consumed ${prevStack.amount - item.amount}x ${cardLabel(item.id)}`);
+                }
+                inventory.set(key, { id: item.id, dbid: item.dbid, amount: item.amount });
+            }
         }
         if (batchSeen && !event.more) {
             // End of a full dump: anything tracked but not in the dump
@@ -216,10 +222,10 @@ module.exports = function AutoCardConsume(mod) {
             // card chest menu was open) — allow a retry, but cap attempts
             // so a stale inventory entry can't spam the server forever
             // (the game replies "Nothing there." to phantom consumes).
-            if (sent && sent.tries >= 3) {
+            if (sent && sent.tries >= 5) {
                 if (!sent.gaveUp) {
                     sent.gaveUp = true;
-                    message(`Failed to consume ${item.amount}x ${cardLabel(item.id)} after 3 attempts (menu blocking, completed set, or stack no longer there). Giving up on this stack; /8 eatcards retries manually.`);
+                    message(`Failed to consume ${item.amount}x ${cardLabel(item.id)} after 5 attempts (menu blocking, completed set, or stack no longer there). Giving up on this stack; /8 eatcards retries manually.`);
                 }
                 return false;
             }
@@ -230,7 +236,12 @@ module.exports = function AutoCardConsume(mod) {
     function eatAll(manual) {
         if (manual) {
             // Manual eat is an explicit retry: clear attempt caps.
-            for (const sent of sentDbids.values()) { sent.tries = 0; sent.gaveUp = false; sent.at = 0; }
+            for (const sent of sentDbids.values()) {
+                // Keep the amount-1 fallback if full-stack attempts
+                // already failed twice (nearly-full collection).
+                if (sent.tries >= 2) sent.small = true;
+                sent.tries = 0; sent.gaveUp = false; sent.at = 0;
+            }
         }
         if (eating) return;
         if (!useTemplate) {
@@ -256,16 +267,24 @@ module.exports = function AutoCardConsume(mod) {
         stacks.forEach((item, i) => {
             setTimeout(() => {
                 const prev = sentDbids.get(String(item.dbid));
-                sentDbids.set(String(item.dbid), { at: Date.now(), tries: (prev ? prev.tries : 0) + 1 });
+                const tries = (prev ? prev.tries : 0) + 1;
+                // The server rejects a consume larger than the collection
+                // still needs (19/20 + stack of 5 fails entirely), so
+                // after two failed full-stack attempts, retry amount 1.
+                // Two failures first, so a briefly blocking menu doesn't
+                // degrade a normal stack to one-by-one.
+                const small = !!(prev && (prev.small || prev.tries >= 2));
+                sentDbids.set(String(item.dbid), { at: Date.now(), tries, small });
+                const amount = small ? 1 : item.amount;
                 const packet = Object.assign({}, useTemplate, {
                     id: item.id,
                     dbid: item.dbid,
-                    amount: item.amount,
+                    amount,
                 });
                 delete packet.$fake; delete packet.$incoming;
                 delete packet.$modified; delete packet.$silenced;
                 mod.send('C_USE_ITEM', useVersion, packet);
-                if (debug) log(`eat: sent C_USE_ITEM id=${item.id} amount=${item.amount}`);
+                if (debug) log(`eat: sent C_USE_ITEM id=${item.id} amount=${amount}`);
                 if (i === stacks.length - 1) {
                     eating = false;
                     if (autoEat) {
