@@ -8,16 +8,16 @@ stacks without the quantity dialog.
 1. Install (below), launch TERA through Toolbox.
 2. Consume one card manually once (right-click + OK) so the module
    captures the packet template for the session.
-3. Then either:
-   - `/8 eatcards` — consume every card stack in your inventory now, or
+3. Then turn on automatic consumption (recommended):
    - `/8 eat` — auto-consume card stacks as they appear in your
-     inventory (`/8 eat off` to stop; persists across restarts).
+     inventory (`/8 eat off` to stop; persists across restarts), or
+   - `/8 eatcards` — consume every card stack in your inventory now.
 
 That's it. All 589 Ascendant card fragment ids are baked in, no setup.
 
 ## Status
 
-v0.3.11 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.12 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -50,9 +50,9 @@ Consume one card manually once per session (right-click + OK; the whole
 stack is consumed regardless of the quantity you confirm). That captures
 the packet template. Then:
 
-- `/8 eatcards` — consume every card stack in inventory, no dialogs
 - `/8 eat` — consume card stacks automatically as they appear in
   inventory (persists across restarts; `/8 eat off` to stop)
+- `/8 eatcards` — consume every card stack in inventory, no dialogs
 
 `/8 autocard learn` remains as a fallback for anything not in the baked
 list (for example complete cards): type it, consume one manually, and
@@ -60,16 +60,16 @@ the id is saved to `module_settings.json` automatically.
 
 ## Commands
 
-You only need two commands: `/8 eatcards` and `/8 eat` (see Quick
+You only need two commands: `/8 eat` and `/8 eatcards` (see Quick
 start). Everything below is optional — the full `/8 autocard ...`
 command set exists for status checks, debugging, and edge cases, and
 none of it is necessary for normal use.
 
-- `/8 eatcards` — consume all card stacks in inventory now
 - `/8 eat` / `/8 eat off` — auto-consume stacks as they appear
+- `/8 eatcards` — consume all card stacks in inventory now
 - `/8 autocard` — status
-- `/8 autocard eat` — consume all card stacks in inventory now (alias: `/8 eatcards`)
 - `/8 autocard auto on` / `auto off` — auto-consume stacks as they appear (alias: `/8 eat`, `/8 eat off`)
+- `/8 autocard eat` — consume all card stacks in inventory now (alias: `/8 eatcards`)
 - `/8 autocard on` / `off` — enable/disable
 - `/8 autocard learn` — record the next used item's id as a card
 - `/8 autocard cards` — list known card item ids
