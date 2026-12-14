@@ -4,14 +4,14 @@
   "disableAutoUpdate": false,
   "name": "Auto Card Consume",
   "servers": [
-    "https://raw.githubusercontent.com/symtato/auto-card-consume/main/"
+    "https://raw.githubusercontent.com/symtato/tera-auto-card-consume/main/"
   ],
-  "version": "0.3.12",
+  "version": "0.3.13",
   "options": {
     "settingsVersion": 1,
     "settingsFile": "module_settings.json",
     "settingsMigrator": "module_settings_migrator.js",
     "settingsAutosaveOnClose": true
   },
-  "supportUrl": "https://github.com/symtato/auto-card-consume/issues"
+  "supportUrl": "https://github.com/symtato/tera-auto-card-consume/issues"
 }
