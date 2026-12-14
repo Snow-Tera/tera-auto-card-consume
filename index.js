@@ -343,14 +343,18 @@ module.exports = function AutoCardConsume(mod) {
         clearTimeout(autoTimer);
         let packets = 0;
         const candidates = [];
-        message(`Raw packet log armed for ${seconds}s. Auto-consume paused until it disarms. Open your card collection window now.`);
+        message(`Raw packet log armed for ${seconds}s. Auto-consume paused until it disarms. Open your card collection window and hover card stacks in your inventory now.`);
         rawHook = mod.hook('*', 'raw', (code, data, incoming, fake) => {
             if (fake || !data) return;
             packets++;
             const ids = cardIdsInPacket(data);
             const candidate = ids.size >= 3;
+            // The hover tooltip response carries the collection count
+            // for one card, so any packet naming a known card id gets
+            // a full hex dump too.
+            const cardPacket = ids.size >= 1;
             const largeServer = incoming && data.length >= 256;
-            if (!candidate && !largeServer) {
+            if (!candidate && !cardPacket && !largeServer) {
                 log(`raw ${incoming ? 'S' : 'C'} opcode=${code} bytes=${data.length}`);
                 return;
             }
@@ -358,7 +362,7 @@ module.exports = function AutoCardConsume(mod) {
             const idList = [...ids].slice(0, 20)
                 .map((id) => bakedCardNames[String(id)] ? `${id} ${bakedCardNames[String(id)]}` : String(id))
                 .join(', ');
-            log(`raw ${incoming ? 'S' : 'C'} opcode=${code} bytes=${data.length}${candidate ? ` COLLECTION CANDIDATE cardIds=${ids.size} [${idList}${ids.size > 20 ? ', ...' : ''}]` : ' (large server packet)'}`);
+            log(`raw ${incoming ? 'S' : 'C'} opcode=${code} bytes=${data.length}${candidate ? ` COLLECTION CANDIDATE cardIds=${ids.size} [${idList}${ids.size > 20 ? ', ...' : ''}]` : cardPacket ? ` CARD PACKET [${idList}]` : ' (large server packet)'}`);
             // Full hex, 1024 bytes per line: a 589-card collection
             // packet can exceed the old 8192-byte truncation, and the
             // tail is exactly what must not be lost.
