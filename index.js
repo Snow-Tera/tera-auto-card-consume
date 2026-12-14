@@ -225,10 +225,19 @@ module.exports = function AutoCardConsume(mod) {
         if (rawTimer) { clearTimeout(rawTimer); rawTimer = null; }
     }
 
+    function setAutoEat(on) {
+        autoEat = on;
+        persist();
+        message(`Auto-consume ${autoEat ? 'enabled: card stacks will be eaten as they appear' : 'disabled'}.`);
+        if (autoEat) eatAll();
+    }
+
     // --- Commands ------------------------------------------------------------
     if (mod.command) {
-        // Short alias: /8 eatcards == /8 autocard eat
+        // Short aliases: /8 eatcards == /8 autocard eat
+        //                /8 autoeatcards [on|off] == /8 autocard auto on|off
         mod.command.add('eatcards', () => eatAll());
+        mod.command.add('autoeatcards', (arg) => setAutoEat(String(arg || 'on').toLowerCase() !== 'off'));
         mod.command.add('autocard', (arg, arg2) => {
             switch ((arg || '').toLowerCase()) {
                 case 'on':
@@ -260,13 +269,9 @@ module.exports = function AutoCardConsume(mod) {
                 case 'eat':
                     eatAll();
                     break;
-                case 'auto': {
-                    autoEat = String(arg2 || '').toLowerCase() === 'on';
-                    persist();
-                    message(`Auto-consume ${autoEat ? 'enabled: card stacks will be eaten as they appear' : 'disabled'}.`);
-                    if (autoEat) eatAll();
+                case 'auto':
+                    setAutoEat(String(arg2 || '').toLowerCase() === 'on');
                     break;
-                }
                 case 'debug':
                     debug = true;
                     armRawLog(30);

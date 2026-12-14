@@ -50,7 +50,7 @@ the id is saved to `module_settings.json` automatically.
 
 - `/8 autocard` — status
 - `/8 autocard eat` — consume all card stacks in inventory now (alias: `/8 eatcards`)
-- `/8 autocard auto on` / `auto off` — auto-consume stacks as they appear
+- `/8 autocard auto on` / `auto off` — auto-consume stacks as they appear (alias: `/8 autoeatcards`, `/8 autoeatcards off`)
 - `/8 autocard on` / `off` — enable/disable
 - `/8 autocard learn` — record the next used item's id as a card
 - `/8 autocard cards` — list known card item ids
