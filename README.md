@@ -12,12 +12,14 @@ stacks without the quantity dialog.
      restarts), or
    - `/8 eatcards` — consume every card stack in your inventory now.
 
-That's it. All 589 Ascendant card fragment ids are baked in, no setup.
+That's it. All 589 Ascendant card fragment ids and names are baked
+in, no setup. On login, proxy chat tells you whether auto-consume
+is on or off. Rare (blue) stacks are never eaten silently: the
+module asks first with clickable Yes/No links in proxy chat.
 
 ## Status
 
-v0.3.23 — v0.3.22 verified working in game on TERA Ascendant
-(2026-12-13); v0.3.23 improves the debug capture below.
+v0.3.29 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -35,8 +37,21 @@ entirely by replaying your last real `C_USE_ITEM` as a template.
 The quantity from the dialog lands in the `amount` field of `C_USE_ITEM`.
 When the used item is a known card, the module rewrites `amount` to the
 full stack size (tracked from `S_ITEMLIST`) before the packet reaches the
-server. The game itself blocks consuming cards whose collection is already
-complete, so there are no extra guardrails.
+server.
+
+Rarity comes from the id series, verified against the Ascendant item
+database: base series (300xxx, 310xxx, ...) common, +1000 uncommon,
++2000 rare. Auto-consume and `/8 eatcards` eat common and uncommon
+stacks immediately, but hold rare stacks and ask in proxy chat with
+clickable Yes/No links. Yes eats that stack; No keeps it and doesn't
+ask again for it this session. Manually right-click consuming a rare
+yourself is never prompted. Set `confirmRare` to `false` in
+`config.json` to eat rares silently.
+
+The server rejects a consume larger than the collection still needs
+(a 19/20 collection refuses a stack of 5 outright). After two failed
+full-stack attempts the module switches to consuming 1 at a time
+until the stack is gone or the collection completes.
 
 ## Install
 
@@ -83,7 +98,10 @@ none of it is necessary for normal use.
   `/8 autocard debug 60` for a minute). Auto-consume pauses during
   the capture and restores itself after — no need to `/8 eat off`
   first. Packets containing several known card ids are flagged
-  `COLLECTION CANDIDATE`, and those plus any large server packet are
+  `COLLECTION CANDIDATE`, packets naming even one known card (such as
+  the hover tooltip response, which carries that card's collection
+  count) are flagged `CARD PACKET`, and those plus any large server
+  packet are
   logged in full (chunked hex, nothing truncated); routine traffic
   is one short opcode/bytes line, so the Toolbox log stays pasteable.
   Built to find the packet carrying card collection counts, so a
@@ -97,7 +115,7 @@ to the Toolbox log:
 
 - `Consumed 9x Card Fragment - Rainbow Anemone (330009, Common)` — stack left inventory
   after a consume
-- `Failed to consume 5x Card Fragment - Kaidun (310007) after 5
+- `Failed to consume 5x Card Fragment - Kaidun (310007, Common) after 5
   attempts ...` — consume kept failing (a menu such as the card chest
   opening sequence was blocking it, the set is already complete, or the
   stack is no longer there). Auto mode retries every 5 seconds up to 5
@@ -110,7 +128,7 @@ to the Toolbox log:
   (consumed or removed); dropping it from tracking.` — a stack the
   module tried to eat vanished from a fresh inventory dump.
 
-Logs show the card name and item id, e.g. `Consumed 5x Card Fragment - Legate Mureksark (310010)`.
+Logs show the card name, item id, and rarity, e.g. `Consumed 5x Card Fragment - Legate Mureksark (310010, Common)`.
 
 ## Config
 
