@@ -19,7 +19,7 @@ module asks first with clickable Yes/No links in proxy chat.
 
 ## Status
 
-v0.3.29 — verified working in game on TERA Ascendant (2026-12-13).
+v0.4.0 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -49,9 +49,15 @@ yourself is never prompted. Set `confirmRare` to `false` in
 `config.json` to eat rares silently.
 
 The server rejects a consume larger than the collection still needs
-(a 19/20 collection refuses a stack of 5 outright). After two failed
-full-stack attempts the module switches to consuming 1 at a time
-until the stack is gone or the collection completes.
+(a 19/20 collection refuses a stack of 5 outright). The module
+learns each card's collection count from the server's count-update
+packet whenever a consume lands, persists it across restarts, and
+from then on eats exactly the amount still needed and skips
+completed (20/20) cards entirely, including capping manual
+right-click consumes. For a card whose count it has never seen
+update, after two failed full-stack attempts it switches to
+consuming 1 at a time until the stack is gone or the collection
+completes, which also teaches it the count.
 
 ## Install
 
@@ -104,9 +110,9 @@ none of it is necessary for normal use.
   packet are
   logged in full (chunked hex, nothing truncated); routine traffic
   is one short opcode/bytes line, so the Toolbox log stays pasteable.
-  Built to find the packet carrying card collection counts, so a
-  future version can skip completed (20/20) cards and consume
-  exactly the amount a nearly-full collection still needs.
+  Built to find the packet carrying card collection counts.
+- `/8 autocard debuglogin` — arm the raw capture automatically on
+  next module load, to catch packets sent during login.
 
 ## Logging
 

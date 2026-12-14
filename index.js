@@ -72,6 +72,7 @@ module.exports = function AutoCardConsume(mod) {
         // fragment ids already ship in card-fragments.json.
         const baked = new Set(bakedCardIds);
         settings.cardIds = [...cardIds].filter((id) => !baked.has(id));
+        settings.collectionCounts = Object.fromEntries(collectionCounts);
         try {
             if (typeof mod.saveSettings === 'function') mod.saveSettings();
             return true;
@@ -99,6 +100,13 @@ module.exports = function AutoCardConsume(mod) {
     const rarePrompted = new Set(); // dbids with a pending rare prompt
     const rareDeclined = new Set(); // dbids the player said No to
     const rareApproved = new Set(); // dbids the player said Yes to
+    // Collection counts learned from the server's count-update packet
+    // (opcode 38933: item id + new count, captured 2026-12-14).
+    // Persisted, so exact-amount eating survives restarts; the
+    // amount-1 fallback still covers cards never seen update.
+    const collectionCounts = new Map(
+        Object.entries((settings && settings.collectionCounts) || {})
+            .map(([id, count]) => [Number(id), count]));
     const confirmRare = config.confirmRare !== false;
 
     // dbid (string) -> { id, amount } for inventory container 0.
@@ -207,9 +215,14 @@ module.exports = function AutoCardConsume(mod) {
 
         const stack = inventory.get(String(event.dbid));
         if (!stack || stack.amount <= event.amount) return;
+        const known = collectionCounts.get(event.id);
+        const target = known !== undefined
+            ? Math.min(stack.amount, 20 - known)
+            : stack.amount;
+        if (target <= event.amount) return;
 
-        if (debug) log(`Rewriting amount ${event.amount} -> ${stack.amount} for item ${event.id}`);
-        event.amount = stack.amount;
+        if (debug) log(`Rewriting amount ${event.amount} -> ${target} for item ${event.id}`);
+        event.amount = target;
         return true; // pass modified packet
     }).version;
 
@@ -258,6 +271,7 @@ module.exports = function AutoCardConsume(mod) {
         const now = Date.now();
         return [...inventory.values()].filter((item) => {
             if (!cardIds.has(item.id)) return false;
+            if (collectionCounts.get(item.id) >= 20) return false;
             if (confirmRare && cardRarity(item.id) === 'Rare'
                 && !rareApproved.has(String(item.dbid))) {
                 promptRare(item);
@@ -321,9 +335,12 @@ module.exports = function AutoCardConsume(mod) {
                 // Two failures first, so a briefly blocking menu doesn't
                 // degrade a normal stack to one-by-one.
                 const fails = prev ? (prev.fails || 0) + 1 : 0;
+                const known = collectionCounts.get(item.id);
                 const small = fails >= 2;
                 sentDbids.set(String(item.dbid), { at: Date.now(), tries, fails });
-                const amount = small ? 1 : item.amount;
+                const amount = known !== undefined
+                    ? Math.min(item.amount, 20 - known)
+                    : small ? 1 : item.amount;
                 const packet = Object.assign({}, useTemplate, {
                     id: item.id,
                     dbid: item.dbid,
@@ -425,6 +442,26 @@ module.exports = function AutoCardConsume(mod) {
         if (autoEat) eatAll();
     }
 
+    // --- Collection count updates ---------------------------------------------
+    // Raw hook on the count-update opcode: uint16 len, uint16 opcode,
+    // uint32 item id, uint32 new collection count, uint32 unknown.
+    // Opcodes are per-patch, so this is best-effort: if the opcode
+    // moves, counts simply stop updating and the amount-1 fallback
+    // takes over again.
+    try {
+        mod.hook('*', 'raw', (code, data, incoming, fake) => {
+            if (fake || !incoming || code !== 38933 || !data || data.length < 12) return;
+            const id = data.readUInt32LE(4);
+            const count = data.readUInt32LE(8);
+            if (!cardIds.has(id) || count > 20) return;
+            collectionCounts.set(id, count);
+            if (debug) log(`Collection count: ${cardLabel(id)} = ${count}/20`);
+            persist();
+        });
+    } catch (err) {
+        log('Collection count hook unavailable.', err && err.message);
+    }
+
     // --- Login state message -------------------------------------------------
     // Tell the player which way auto-consume is set, once per login,
     // shortly after entering the world so the chat is ready.
@@ -502,6 +539,10 @@ module.exports = function AutoCardConsume(mod) {
                     debug = true;
                     armRawLog(Math.min(300, Math.max(5, parseInt(arg2, 10) || 30)));
                     break;
+                case 'debuglogin':
+                    if (settings) { settings.debugOnLoad = true; persist(); }
+                    message('Debug capture will arm automatically next time the module loads (restart Toolbox / relog). It runs 60s from load.');
+                    break;
                 case 'learn':
                     learnNext = true;
                     message('Learn mode: use (consume) one card manually and its item id will be recorded.');
@@ -516,6 +557,13 @@ module.exports = function AutoCardConsume(mod) {
                     message(`Auto Card Consume is ${enabled ? 'enabled' : 'disabled'}. Commands: eat, auto on|off, on, off, debug, learn, cards, forget <id|all>.`);
             }
         });
+    }
+
+    if (settings && settings.debugOnLoad) {
+        settings.debugOnLoad = false;
+        debug = true;
+        persist();
+        armRawLog(60);
     }
 
     this.destructor = () => disarmRawLog();
