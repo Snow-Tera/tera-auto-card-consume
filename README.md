@@ -18,7 +18,7 @@ That's it. All 589 Ascendant card fragment ids are baked in, no setup.
 
 ## Status
 
-v0.3.17 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.18 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -83,7 +83,8 @@ none of it is necessary for normal use.
 
 ## Logging
 
-Every stack's fate is written to the Toolbox log:
+Every stack's fate is shown in the in-game proxy chat and written
+to the Toolbox log:
 
 - `Consumed 9x Card Fragment - Rainbow Anemone (330009)` — stack left inventory
   after a consume

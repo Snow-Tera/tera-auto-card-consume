@@ -199,8 +199,8 @@ module.exports = function AutoCardConsume(mod) {
     function noteStackGone(key, item, confirmed) {
         const sent = sentDbids.get(key);
         if (sent && item && cardIds.has(item.id)) {
-            if (confirmed) log(`Consumed ${item.amount}x ${cardLabel(item.id)}`);
-            else log(`Stack ${item.amount}x ${cardLabel(item.id)} no longer in inventory (consumed or removed); dropping it from tracking.`);
+            if (confirmed) message(`Consumed ${item.amount}x ${cardLabel(item.id)}`);
+            else message(`Stack ${item.amount}x ${cardLabel(item.id)} no longer in inventory (consumed or removed); dropping it from tracking.`);
         }
         sentDbids.delete(key);
     }
@@ -219,7 +219,7 @@ module.exports = function AutoCardConsume(mod) {
             if (sent && sent.tries >= 3) {
                 if (!sent.gaveUp) {
                     sent.gaveUp = true;
-                    log(`Failed to consume ${item.amount}x ${cardLabel(item.id)} after 3 attempts (menu blocking, completed set, or stack no longer there). Giving up on this stack; /8 eatcards retries manually.`);
+                    message(`Failed to consume ${item.amount}x ${cardLabel(item.id)} after 3 attempts (menu blocking, completed set, or stack no longer there). Giving up on this stack; /8 eatcards retries manually.`);
                 }
                 return false;
             }
