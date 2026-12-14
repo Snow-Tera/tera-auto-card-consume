@@ -227,6 +227,8 @@ module.exports = function AutoCardConsume(mod) {
 
     // --- Commands ------------------------------------------------------------
     if (mod.command) {
+        // Short alias: /8 eatcards == /8 autocard eat
+        mod.command.add('eatcards', () => eatAll());
         mod.command.add('autocard', (arg, arg2) => {
             switch ((arg || '').toLowerCase()) {
                 case 'on':
