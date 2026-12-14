@@ -6,7 +6,7 @@
   "servers": [
     "https://raw.githubusercontent.com/symtato/tera-auto-card-consume/main/"
   ],
-  "version": "0.3.15",
+  "version": "0.3.16",
   "options": {
     "settingsVersion": 1,
     "settingsFile": "module_settings.json",

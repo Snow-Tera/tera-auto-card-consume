@@ -8,7 +8,7 @@ stacks without the quantity dialog.
 1. Install (below), launch TERA through Toolbox.
 2. Consume one card manually once (right-click + OK) so the module
    captures the packet template for the session.
-3. Then turn on automatic consumption (recommended):
+3. Automatic consumption is on by default from here:
    - `/8 eat` — auto-consume card stacks as they appear in your
      inventory (on by default; `/8 eat off` to stop; persists across
      restarts), or
@@ -18,7 +18,7 @@ That's it. All 589 Ascendant card fragment ids are baked in, no setup.
 
 ## Status
 
-v0.3.15 — verified working in game on TERA Ascendant (2026-12-13).
+v0.3.16 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -54,7 +54,8 @@ stack is consumed regardless of the quantity you confirm). That captures
 the packet template. Then:
 
 - `/8 eat` — consume card stacks automatically as they appear in
-  inventory (persists across restarts; `/8 eat off` to stop)
+  inventory (on by default; persists across restarts; `/8 eat off`
+  to stop)
 - `/8 eatcards` — consume every card stack in inventory, no dialogs
 
 `/8 autocard learn` remains as a fallback for anything not in the baked
@@ -68,7 +69,7 @@ start). Everything below is optional — the full `/8 autocard ...`
 command set exists for status checks, debugging, and edge cases, and
 none of it is necessary for normal use.
 
-- `/8 eat` / `/8 eat off` — auto-consume stacks as they appear
+- `/8 eat` / `/8 eat off` — auto-consume stacks as they appear (on by default)
 - `/8 eatcards` — consume all card stacks in inventory now
 - `/8 autocard` — status
 - `/8 autocard auto on` / `auto off` — auto-consume stacks as they appear (alias: `/8 eat`, `/8 eat off`)
