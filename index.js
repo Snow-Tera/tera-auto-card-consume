@@ -159,7 +159,8 @@ module.exports = function AutoCardConsume(mod) {
             else {
                 const prevStack = inventory.get(key);
                 if (prevStack && item.amount < prevStack.amount && sentDbids.has(key)) {
-                    message(`Consumed ${prevStack.amount - item.amount}x ${cardLabel(item.id)}`);
+                    const eaten = prevStack.amount - item.amount;
+                    message(`Consumed ${eaten}x ${cardLabel(item.id)}${progressSuffix(item.id, eaten, sentDbids.get(key))}`);
                     // Progress: reset the attempt cap so amount-1 mode
                     // keeps eating one at a time until the stack is gone
                     // or the collection completes (then attempts fail and
@@ -245,13 +246,25 @@ module.exports = function AutoCardConsume(mod) {
         return name ? `Card Fragment - ${name} (${id}, ${cardRarity(id)})` : `Card Fragment ${id} (${cat}, ${cardRarity(id)})`;
     }
 
+    // " — collection 15/20" (", complete" at 20), predicted from the
+    // count known when the consume was sent, since the server's
+    // count-update packet can arrive after the inventory change.
+    function progressSuffix(id, eaten, sent) {
+        const before = sent && sent.countBefore !== undefined
+            ? sent.countBefore
+            : collectionCounts.get(id);
+        if (before === undefined) return '';
+        const now = Math.min(20, before + eaten);
+        return ` — collection ${now}/20${now >= 20 ? ', complete' : ''}`;
+    }
+
     // Called when a tracked stack leaves inventory: if we sent a consume
     // for it, that consume landed; if we never sent, it left some other
     // way (removed, traded, fused) and any pending retry is moot.
     function noteStackGone(key, item, confirmed) {
         const sent = sentDbids.get(key);
         if (sent && item && cardIds.has(item.id)) {
-            if (confirmed) message(`Consumed ${item.amount}x ${cardLabel(item.id)}`);
+            if (confirmed) message(`Consumed ${item.amount}x ${cardLabel(item.id)}${progressSuffix(item.id, item.amount, sent)}`);
             else message(`Stack ${item.amount}x ${cardLabel(item.id)} no longer in inventory (consumed or removed); dropping it from tracking.`);
         }
         sentDbids.delete(key);
@@ -306,7 +319,7 @@ module.exports = function AutoCardConsume(mod) {
         }
         if (eating) return;
         if (!useTemplate) {
-            message('No C_USE_ITEM template yet: consume one card manually first, then eat/auto will work this session.');
+            message('No item-use template yet this session: use any item once (a potion, a card, anything), then eat/auto will work.');
             return;
         }
         const stacks = cardStacks().filter((item) => !onlyDbid || String(item.dbid) === onlyDbid);
@@ -337,7 +350,7 @@ module.exports = function AutoCardConsume(mod) {
                 const fails = prev ? (prev.fails || 0) + 1 : 0;
                 const known = collectionCounts.get(item.id);
                 const small = fails >= 2;
-                sentDbids.set(String(item.dbid), { at: Date.now(), tries, fails });
+                sentDbids.set(String(item.dbid), { at: Date.now(), tries, fails, countBefore: known });
                 const amount = known !== undefined
                     ? Math.min(item.amount, 20 - known)
                     : small ? 1 : item.amount;
