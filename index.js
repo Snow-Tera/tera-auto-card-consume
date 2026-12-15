@@ -376,8 +376,9 @@ module.exports = function AutoCardConsume(mod) {
     // skill x2, enemy despawn x1).
     let combatFlag = false;
     try {
-        mod.hook('raw', 'server', { opcode: 51405 }, (code, data) => {
-            if (data.length > 254) combatFlag = data[254] !== 0;
+        mod.hook('*', 'raw', (code, data, incoming, fake) => {
+            if (fake || !incoming || code !== 51405 || !data || data.length <= 254) return;
+            combatFlag = data[254] !== 0;
         });
     } catch (e) { /* raw hooks unavailable; game API fallback */ }
 
