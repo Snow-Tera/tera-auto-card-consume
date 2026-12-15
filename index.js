@@ -148,7 +148,7 @@ module.exports = function AutoCardConsume(mod) {
             chatText = chatText
                 .replace('(Uncommon)', '(<font color="#7CFC00">Uncommon</font>)')
                 .replace('(Rare)', '(<font color="#4DA6FF">Rare</font>)')
-                .replace(', complete', ', <font color="#FFD700">complete</font>');
+                .replace(/, complete(?![a-z])/, ', <font color="#FFD700">complete</font>');
         }
         // Clickable Yes/No and Enable/Disable via fake item links
         // (technique from Yet-Another-Relog-Mod): clicking sends
