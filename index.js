@@ -154,7 +154,11 @@ module.exports = function AutoCardConsume(mod) {
             // C_REQUEST_NONDB_ITEM_INFO with the sentinel item id,
             // which the hook below intercepts as the answer.
             .replace('[Yes]', '[<ChatLinkAction param="1#####54270001@-1@Hail"><font color="#7CFC00">Yes</font></ChatLinkAction>]')
-            .replace('[No]', '[<ChatLinkAction param="1#####54270002@-1@Hail"><font color="#FF5555">No</font></ChatLinkAction>]');
+            .replace('[No]', '[<ChatLinkAction param="1#####54270002@-1@Hail"><font color="#FF5555">No</font></ChatLinkAction>]')
+            .replace(/\[Enable:(\d+)\]/g, (m, i) =>
+                `[<ChatLinkAction param="1#####${54270010 + Number(i) * 2}@-1@Hail"><font color="#7CFC00">Enable</font></ChatLinkAction>]`)
+            .replace(/\[Disable:(\d+)\]/g, (m, i) =>
+                `[<ChatLinkAction param="1#####${54270011 + Number(i) * 2}@-1@Hail"><font color="#FF5555">Disable</font></ChatLinkAction>]`);
         if (!(quietMode && quietable) && mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }
@@ -624,11 +628,46 @@ module.exports = function AutoCardConsume(mod) {
         log('S_LOGIN hook unavailable; no login state message.', err && err.message);
     }
 
+    // Settings registry shared by the chat panel; the GUI window
+    // uses settings_structure.js with the same keys.
+    const settingDefs = [
+        ['enabled', 'Mod enabled', () => enabled, (v) => { enabled = v; }],
+        ['autoEat', 'Auto-consume card stacks', () => autoEat, (v) => { autoEat = v; }],
+        ['confirmRare', 'Ask before consuming rare stacks', () => confirmRare, (v) => { confirmRare = v; }],
+        ['collectionExport', 'Export collection to log at login', () => collectionExport, (v) => { collectionExport = v; }],
+        ['leftoverReporting', 'Report leftover stacks', () => leftoverReporting, (v) => { leftoverReporting = v; }],
+        ['quietMode', 'Quiet mode (hide Consumed lines)', () => quietMode, (v) => { quietMode = v; }],
+        ['loginMessage', 'Show state at login', () => loginMessage, (v) => { loginMessage = v; }],
+        ['chatColors', 'Color rarity words in chat', () => chatColors, (v) => { chatColors = v; }],
+        ['debugLogging', 'Debug logging', () => debug, (v) => { debug = v; }],
+    ];
+    // Sentinel item ids for panel buttons: 54270010 + index*2 (+0
+    // enable, +1 disable). 54270001/2 are the rare Yes/No.
+    function printSettingsPanel() {
+        message('Auto Card Consume settings:');
+        settingDefs.forEach(([, label, get], i) => {
+            const on = get();
+            message(`${label}: ${on ? 'ON' : 'OFF'} [Enable:${i}] [Disable:${i}]`);
+        });
+    }
+    function setSetting(index, value) {
+        const def = settingDefs[index];
+        if (!def) return;
+        def[3](value);
+        persist();
+        message(`${def[1]}: ${value ? 'ON' : 'OFF'}`);
+    }
+
     // Intercept clicks on the fake Yes/No item links.
     try {
         mod.hook('C_REQUEST_NONDB_ITEM_INFO', '*', (event) => {
             if (event.item === 54270001) { answerRare('yes'); return false; }
             if (event.item === 54270002) { answerRare('no'); return false; }
+            if (event.item >= 54270010 && event.item < 54270010 + settingDefs.length * 2) {
+                const offset = event.item - 54270010;
+                setSetting(Math.floor(offset / 2), offset % 2 === 0);
+                return false;
+            }
         });
     } catch (err) {
         log('Rare prompt link hook unavailable; typed /8 rare yes|no still works.', err && err.message);
@@ -735,6 +774,9 @@ module.exports = function AutoCardConsume(mod) {
                 }
                 case 'eat':
                     eatAll(true);
+                    break;
+                case 'settings':
+                    printSettingsPanel();
                     break;
                 case 'ui':
                     if (ui) ui.show();
