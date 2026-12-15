@@ -370,7 +370,19 @@ module.exports = function AutoCardConsume(mod) {
         });
     }
 
+    function inCombat() {
+        return !!(mod.game && mod.game.me && mod.game.me.inCombat);
+    }
+
     function eatAll(manual, onlyDbid) {
+        // The server rejects consumes in combat; sending anyway
+        // burns the attempt cap and the stack gets given up on
+        // (reported 2026-12-14). Wait it out instead.
+        if (inCombat()) {
+            clearTimeout(autoTimer);
+            autoTimer = setTimeout(() => eatAll(manual, onlyDbid), 2000);
+            return;
+        }
         if (manual) {
             // Manual eat is an explicit retry: clear attempt caps.
             for (const sent of sentDbids.values()) {
@@ -702,7 +714,9 @@ module.exports = function AutoCardConsume(mod) {
         rarePrompted.delete(key);
         if (answer === 'yes' && item) {
             rareApproved.add(key);
-            message(`Consuming rare stack: ${item.amount}x ${cardLabel(item.id)}`);
+            message(inCombat()
+                ? `Rare stack approved: ${item.amount}x ${cardLabel(item.id)} — will consume when out of combat.`
+                : `Consuming rare stack: ${item.amount}x ${cardLabel(item.id)}`);
             eatAll(true, key);
         } else if (answer === 'no') {
             rareDeclined.add(key);
