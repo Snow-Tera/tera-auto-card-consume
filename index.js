@@ -251,6 +251,13 @@ module.exports = function AutoCardConsume(mod) {
 
         if (learnNext) {
             learnNext = false;
+            // Guard: card fragments live in the 300000-369999 range.
+            // Refusing anything else stops a stray brooch (98662,
+            // learned 2026-12-14) from being auto-eaten forever.
+            if (event.id < 300000 || event.id > 369999) {
+                message(`Not learning item ${event.id}: outside the card fragment id range (300000-369999), so it is not a card.`);
+                return;
+            }
             cardIds.add(event.id);
             message(persist()
                 ? `Learned card item id ${event.id} and saved it. It will still be known after a restart.`
