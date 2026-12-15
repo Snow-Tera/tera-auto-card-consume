@@ -68,6 +68,7 @@ module.exports = function AutoCardConsume(mod) {
         // During a debug capture autoEat is temporarily paused; never
         // persist that pause as the user's preference.
         settings.autoEat = rawPausedAutoEat === null ? autoEat : rawPausedAutoEat;
+        settings.confirmRare = confirmRare;
         // Only learned/extra ids go to settings; the 589 baked-in
         // fragment ids already ship in card-fragments.json.
         const baked = new Set(bakedCardIds);
@@ -109,7 +110,9 @@ module.exports = function AutoCardConsume(mod) {
     const collectionCounts = new Map(
         Object.entries((settings && settings.collectionCounts) || {})
             .map(([id, count]) => [Number(id), count]));
-    const confirmRare = config.confirmRare !== false;
+    let confirmRare = settings && typeof settings.confirmRare === 'boolean'
+        ? settings.confirmRare
+        : config.confirmRare !== false;
 
     // dbid (string) -> { id, amount } for inventory container 0.
     const inventory = new Map();
@@ -636,6 +639,36 @@ module.exports = function AutoCardConsume(mod) {
         }
     }
 
+    // --- Settings UI (Toolbox GUI mode only) -----------------------------------
+    // Same tera-mod-ui Settings window Auto-Guildquest uses. Guarded
+    // so console-mode Toolbox installs without the GUI still load.
+    let ui = null;
+    try {
+        if (global.TeraProxy && global.TeraProxy.GUIMode && settings) {
+            const SettingsUI = require('tera-mod-ui').Settings;
+            settings.enabled = enabled;
+            settings.autoEat = autoEat;
+            settings.confirmRare = confirmRare;
+            ui = new SettingsUI(mod, require('./settings_structure'), settings, {
+                alwaysOnTop: true,
+                width: 420,
+                height: 200,
+            });
+            ui.on('update', (updated) => {
+                enabled = updated.enabled !== false;
+                autoEat = updated.autoEat !== false;
+                confirmRare = updated.confirmRare !== false;
+                persist();
+                message(`Settings updated: mod ${enabled ? 'on' : 'off'}, `
+                    + `auto-consume ${autoEat ? 'on' : 'off'}, `
+                    + `rare prompt ${confirmRare ? 'on' : 'off'}.`);
+            });
+        }
+    } catch (err) {
+        log('Settings UI unavailable.', err && err.message);
+        ui = null;
+    }
+
     // --- Commands ------------------------------------------------------------
     if (mod.command) {
         // Short aliases: /8 eatcards == /8 autocard eat
@@ -675,6 +708,10 @@ module.exports = function AutoCardConsume(mod) {
                 case 'eat':
                     eatAll(true);
                     break;
+                case 'ui':
+                    if (ui) ui.show();
+                    else message('Settings UI needs Toolbox GUI mode. Commands still work: /8 eat [off], /8 autocard on|off.');
+                    break;
                 case 'rare':
                     answerRare(String(arg2 || '').toLowerCase(), arg3 ? String(arg3) : undefined);
                     break;
@@ -712,5 +749,8 @@ module.exports = function AutoCardConsume(mod) {
         armRawLog(60);
     }
 
-    this.destructor = () => disarmRawLog();
+    this.destructor = () => {
+        disarmRawLog();
+        if (ui) { try { ui.close(); } catch (err) { /* already closed */ } ui = null; }
+    };
 };

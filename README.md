@@ -19,7 +19,7 @@ module asks first in proxy chat with clickable [Yes] [No] links (typed `/8 rare 
 
 ## Status
 
-v1.0.0 — verified working in game on TERA Ascendant (2026-12-14).
+v1.1.0 — verified working in game on TERA Ascendant (2026-12-14).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -87,6 +87,13 @@ use an item once manually, then:
 `/8 autocard learn` remains as a fallback for anything not in the baked
 list (for example complete cards): type it, consume one manually, and
 the id is saved to `module_settings.json` automatically.
+
+## Settings UI
+
+In Toolbox GUI mode, `/8 autocard ui` opens a settings window with
+toggles for mod enabled, auto-consume, and the rare-stack prompt.
+Changes apply immediately and persist. In console mode the commands
+below cover the same settings.
 
 ## Commands
 
