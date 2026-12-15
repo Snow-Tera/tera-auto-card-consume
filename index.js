@@ -645,14 +645,15 @@ module.exports = function AutoCardConsume(mod) {
     // Sentinel item ids for panel buttons: 54270010 + index*2 (+0
     // enable, +1 disable). 54270001/2 are the rare Yes/No.
     function printSettingsPanel() {
-        // One message with newlines: firing ten proxy-chat messages
-        // in the same tick gets all but the first dropped in game
-        // (verified 2026-12-14, only the header arrived).
+        // Stagger lines: ten proxy-chat messages in the same tick
+        // get dropped after the first, and one long multiline
+        // message with 18 links never arrives at all (both verified
+        // in game 2026-12-14). One line every 250ms gets through.
         const lines = ['Auto Card Consume settings:'];
         settingDefs.forEach(([, label, get], i) => {
             lines.push(`${label}: ${get() ? 'ON' : 'OFF'} [Enable:${i}] [Disable:${i}]`);
         });
-        message(lines.join('\n'));
+        lines.forEach((line, i) => setTimeout(() => message(line), i * 250));
     }
     function setSetting(index, value) {
         const def = settingDefs[index];
