@@ -649,11 +649,13 @@ module.exports = function AutoCardConsume(mod) {
         // get dropped after the first, and one long multiline
         // message with 18 links never arrives at all (both verified
         // in game 2026-12-14). One line every 250ms gets through.
-        const lines = ['Auto Card Consume settings:'];
+        const lines = ['Auto Card Consume settings:',
+            'Panel test plain line, no links.',
+            'Panel test link line: [Enable:0]'];
         settingDefs.forEach(([, label, get], i) => {
             lines.push(`${label}: ${get() ? 'ON' : 'OFF'} [Enable:${i}] [Disable:${i}]`);
         });
-        lines.forEach((line, i) => setTimeout(() => message(line), i * 250));
+        lines.forEach((line, i) => setTimeout(() => message(line), i * 500));
     }
     function setSetting(index, value) {
         const def = settingDefs[index];
