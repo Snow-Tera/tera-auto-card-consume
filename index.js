@@ -99,6 +99,7 @@ module.exports = function AutoCardConsume(mod) {
     let rawPausedAutoEat = null; // autoEat value to restore after a capture
     const rarePrompted = new Set(); // dbids with a pending rare prompt
     const completeReported = new Set(); // dbids already flagged as completed-card leftovers
+    const rarePending = []; // dbids awaiting a Yes/No, oldest first
     const rareDeclined = new Set(); // dbids the player said No to
     const rareApproved = new Set(); // dbids the player said Yes to
     // Collection counts learned from the server's count-update packet
@@ -288,9 +289,12 @@ module.exports = function AutoCardConsume(mod) {
         const key = String(item.dbid);
         if (rarePrompted.has(key) || rareDeclined.has(key)) return;
         rarePrompted.add(key);
+        rarePending.push(key);
+        // Clickable admincommand links don't render in Ascendant
+        // proxy chat (verified 2026-12-14), so the answer is a typed
+        // command against the oldest pending prompt.
         message(`Rare card stack: ${item.amount}x ${cardLabel(item.id)}. Consume it? `
-            + `<a href="admincommand:/8 autocard rare yes ${key}">[Yes]</a> `
-            + `<a href="admincommand:/8 autocard rare no ${key}">[No]</a>`);
+            + 'Type /8 rare yes or /8 rare no.');
     }
 
     function cardStacks() {
@@ -596,6 +600,27 @@ module.exports = function AutoCardConsume(mod) {
         log('S_LOGIN hook unavailable; no login state message.', err && err.message);
     }
 
+    function answerRare(answer, key) {
+        if (!key) key = rarePending.shift();
+        else rarePending.splice(rarePending.indexOf(key), 1);
+        if (!key) {
+            message('No rare card stack is waiting for an answer.');
+            return;
+        }
+        const item = inventory.get(key);
+        rarePrompted.delete(key);
+        if (answer === 'yes' && item) {
+            rareApproved.add(key);
+            message(`Consuming rare stack: ${item.amount}x ${cardLabel(item.id)}`);
+            eatAll(true, key);
+        } else if (answer === 'no') {
+            rareDeclined.add(key);
+            message(item
+                ? `Keeping rare stack: ${item.amount}x ${cardLabel(item.id)} (won't ask again this session).`
+                : 'Keeping that rare stack (won\'t ask again this session).');
+        }
+    }
+
     // --- Commands ------------------------------------------------------------
     if (mod.command) {
         // Short aliases: /8 eatcards == /8 autocard eat
@@ -603,6 +628,7 @@ module.exports = function AutoCardConsume(mod) {
         mod.command.add('eatcards', () => eatAll(true));
         mod.command.add('eat', (arg) => setAutoEat(String(arg || 'on').toLowerCase() !== 'off'));
         mod.command.add('autoeatcards', (arg) => setAutoEat(String(arg || 'on').toLowerCase() !== 'off'));
+        mod.command.add('rare', (arg) => answerRare(String(arg || '').toLowerCase()));
         mod.command.add('autocard', (arg, arg2, arg3) => {
             switch ((arg || '').toLowerCase()) {
                 case 'on':
@@ -634,23 +660,9 @@ module.exports = function AutoCardConsume(mod) {
                 case 'eat':
                     eatAll(true);
                     break;
-                case 'rare': {
-                    const answer = String(arg2 || '').toLowerCase();
-                    const key = String(arg3 || '');
-                    const item = inventory.get(key);
-                    rarePrompted.delete(key);
-                    if (answer === 'yes' && item) {
-                        rareApproved.add(key);
-                        message(`Consuming rare stack: ${item.amount}x ${cardLabel(item.id)}`);
-                        eatAll(true, key);
-                    } else if (answer === 'no') {
-                        rareDeclined.add(key);
-                        message(item
-                            ? `Keeping rare stack: ${item.amount}x ${cardLabel(item.id)} (won't ask again this session).`
-                            : 'Keeping that rare stack (won\'t ask again this session).');
-                    }
+                case 'rare':
+                    answerRare(String(arg2 || '').toLowerCase(), arg3 ? String(arg3) : undefined);
                     break;
-                }
                 case 'auto':
                     setAutoEat(String(arg2 || '').toLowerCase() === 'on');
                     break;

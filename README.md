@@ -15,11 +15,11 @@ stacks without the quantity dialog.
 That's it. All 589 Ascendant card fragment ids and names are baked
 in, no setup. On login, proxy chat tells you whether auto-consume
 is on or off. Rare (blue) stacks are never eaten silently: the
-module asks first with clickable Yes/No links in proxy chat.
+module asks first in proxy chat; answer with `/8 rare yes` or `/8 rare no`.
 
 ## Status
 
-v0.4.5 — verified working in game on TERA Ascendant (2026-12-13).
+v0.4.6 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -36,14 +36,16 @@ entirely by replaying your last real `C_USE_ITEM` as a template.
 
 The quantity from the dialog lands in the `amount` field of `C_USE_ITEM`.
 When the used item is a known card, the module rewrites `amount` to the
-full stack size (tracked from `S_ITEMLIST`) before the packet reaches the
-server.
+full stack size (tracked from `S_ITEMLIST`), capped at exactly what the
+collection still needs when the count is known, before the packet
+reaches the server.
 
 Rarity comes from the id series, verified against the Ascendant item
 database: base series (300xxx, 310xxx, ...) common, +1000 uncommon,
 +2000 rare. Auto-consume and `/8 eatcards` eat common and uncommon
-stacks immediately, but hold rare stacks and ask in proxy chat with
-clickable Yes/No links. Yes eats that stack; No keeps it and doesn't
+stacks immediately, but hold rare stacks and ask in proxy chat.
+Answer `/8 rare yes` to eat that stack or `/8 rare no` to keep it;
+No keeps it and doesn't
 ask again for it this session. Manually right-click consuming a rare
 yourself is never prompted. Set `confirmRare` to `false` in
 `config.json` to eat rares silently.
@@ -106,12 +108,12 @@ none of it is necessary for normal use.
   the capture and restores itself after — no need to `/8 eat off`
   first. Packets containing several known card ids are flagged
   `COLLECTION CANDIDATE`, packets naming even one known card (such as
-  the hover tooltip response, which carries that card's collection
-  count) are flagged `CARD PACKET`, and those plus any large server
+  the hover tooltip response) are flagged `CARD PACKET`, and those plus any large server
   packet are
   logged in full (chunked hex, nothing truncated); routine traffic
   is one short opcode/bytes line, so the Toolbox log stays pasteable.
-  Built to find the packet carrying card collection counts.
+  This is how the collection-count packets were found; it remains
+  as a fallback if a future patch moves their opcodes.
 - `/8 autocard debuglogin` — arm the raw capture automatically on
   next module load, to catch packets sent during login.
 
@@ -147,7 +149,7 @@ Chat shows the card name, rarity, and collection progress after the consume, e.g
   preference to `module_settings.json`)
 - `debug` — log every `C_USE_ITEM`
 - `confirmRare` — ask before auto-consuming rare (blue) card
-  stacks, with clickable Yes/No in proxy chat (default `true`).
+  stacks; answer `/8 rare yes|no` in proxy chat (default `true`).
   No means not asked again for that stack this session.
 - `autoEat` — fresh-install default for auto-consume (default
   `true`). A player's saved `/8 eat` / `/8 eat off` choice always
