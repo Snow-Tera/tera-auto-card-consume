@@ -370,8 +370,19 @@ module.exports = function AutoCardConsume(mod) {
         });
     }
 
+    // Combat flag from Bryan's captures 2026-12-15: opcode 51405
+    // (player stat update), byte 254 flips 0->1 entering combat
+    // and back to 0 leaving it, in all three captures (aggro-drop
+    // skill x2, enemy despawn x1).
+    let combatFlag = false;
+    try {
+        mod.hook('raw', 'server', { opcode: 51405 }, (code, data) => {
+            if (data.length > 254) combatFlag = data[254] !== 0;
+        });
+    } catch (e) { /* raw hooks unavailable; game API fallback */ }
+
     function inCombat() {
-        return !!(mod.game && mod.game.me && mod.game.me.inCombat);
+        return combatFlag || !!(mod.game && mod.game.me && mod.game.me.inCombat);
     }
 
     function eatAll(manual, onlyDbid) {
