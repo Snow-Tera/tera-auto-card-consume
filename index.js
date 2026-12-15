@@ -158,8 +158,8 @@ module.exports = function AutoCardConsume(mod) {
         chatText = chatText
             .replace('[Yes]', `[${link(54270001, 'Yes', '#7CFC00')}]`)
             .replace('[No]', `[${link(54270002, 'No', '#FF5555')}]`)
-            .replace(/\[Enable:(\d+)\]/g, (m, i) => `[${link(54270010 + Number(i) * 2, 'Enable', '#7CFC00')}]`)
-            .replace(/\[Disable:(\d+)\]/g, (m, i) => `[${link(54270011 + Number(i) * 2, 'Disable', '#FF5555')}]`);
+            .replace(/\[Enable:(\d+)\]/g, (m, i) => `[${link(54270003 + Number(i) * 2, 'Enable', '#7CFC00')}]`)
+            .replace(/\[Disable:(\d+)\]/g, (m, i) => `[${link(54270004 + Number(i) * 2, 'Disable', '#FF5555')}]`);
         if (!(quietMode && quietable) && mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }
@@ -642,7 +642,7 @@ module.exports = function AutoCardConsume(mod) {
         ['chatColors', 'Color rarity words in chat', () => chatColors, (v) => { chatColors = v; }],
         ['debugLogging', 'Debug logging', () => debug, (v) => { debug = v; }],
     ];
-    // Sentinel item ids for panel buttons: 54270010 + index*2 (+0
+    // Sentinel item ids for panel buttons: 54270003 + index*2 (+0
     // enable, +1 disable). 54270001/2 are the rare Yes/No.
     function printSettingsPanel() {
         // Stagger lines: ten proxy-chat messages in the same tick
@@ -670,8 +670,8 @@ module.exports = function AutoCardConsume(mod) {
         mod.hook('C_REQUEST_NONDB_ITEM_INFO', '*', (event) => {
             if (event.item === 54270001) { answerRare('yes'); return false; }
             if (event.item === 54270002) { answerRare('no'); return false; }
-            if (event.item >= 54270010 && event.item < 54270010 + settingDefs.length * 2) {
-                const offset = event.item - 54270010;
+            if (event.item >= 54270003 && event.item < 54270003 + settingDefs.length * 2) {
+                const offset = event.item - 54270003;
                 setSetting(Math.floor(offset / 2), offset % 2 === 0);
                 return false;
             }
