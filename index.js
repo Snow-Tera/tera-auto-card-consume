@@ -155,13 +155,15 @@ module.exports = function AutoCardConsume(mod) {
         // C_REQUEST_NONDB_ITEM_INFO with the sentinel item id, which
         // the hook below intercepts as the answer. The chat-colors
         // setting controls the font tags; links stay clickable either way.
-        const link = (id, label, color) =>
-            `<ChatLinkAction param="1#####${id}@-1@Hail">${chatColors ? `<font color="${color}">${label}</font>` : label}</ChatLinkAction>`;
+        // No font tags inside links: colored link text makes the
+        // whole chat line vanish in game (Bryan's catch, 2026-12-14).
+        const link = (id, label) =>
+            `<ChatLinkAction param="1#####${id}@-1@Hail">${label}</ChatLinkAction>`;
         chatText = chatText
-            .replace('[Yes]', `[${link(54270001, 'Yes', '#7CFC00')}]`)
-            .replace('[No]', `[${link(54270002, 'No', '#FF5555')}]`)
-            .replace(/\[Enable:(\d+)\]/g, (m, i) => `[${link(panelButtonIds[Number(i) * 2], 'Enable', '#7CFC00')}]`)
-            .replace(/\[Disable:(\d+)\]/g, (m, i) => `[${link(panelButtonIds[Number(i) * 2 + 1], 'Disable', '#FF5555')}]`);
+            .replace('[Yes]', `[${link(54270001, 'Yes')}]`)
+            .replace('[No]', `[${link(54270002, 'No')}]`)
+            .replace(/\[Enable:(\d+)\]/g, (m, i) => `[${link(panelButtonIds[Number(i) * 2], 'Enable')}]`)
+            .replace(/\[Disable:(\d+)\]/g, (m, i) => `[${link(panelButtonIds[Number(i) * 2 + 1], 'Disable')}]`);
         if (!(quietMode && quietable) && mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }
@@ -654,9 +656,7 @@ module.exports = function AutoCardConsume(mod) {
         // get dropped after the first, and one long multiline
         // message with 18 links never arrives at all (both verified
         // in game 2026-12-14). One line every 250ms gets through.
-        const lines = ['Auto Card Consume settings:',
-            'Panel test plain line, no links.',
-            'Panel test link line: [Enable:0]'];
+        const lines = ['Auto Card Consume settings:'];
         settingDefs.forEach(([, label, get], i) => {
             lines.push(`${label}: ${get() ? 'ON' : 'OFF'} [Enable:${i}] [Disable:${i}]`);
         });
