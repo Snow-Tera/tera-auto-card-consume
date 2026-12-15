@@ -652,15 +652,14 @@ module.exports = function AutoCardConsume(mod) {
     // Yes/No ids happen to render). Clicks are intercepted below
     // before any tooltip request reaches the server.
     function printSettingsPanel() {
-        // Stagger lines: ten proxy-chat messages in the same tick
-        // get dropped after the first, and one long multiline
-        // message with 18 links never arrives at all (both verified
-        // in game 2026-12-14). One line every 250ms gets through.
+        // Stagger lines slightly so they arrive in order. The real
+        // culprit for vanishing panel lines was font color inside
+        // the links (see message()); 100ms pacing is plenty.
         const lines = ['Auto Card Consume settings:'];
         settingDefs.forEach(([, label, get], i) => {
             lines.push(`${label}: ${get() ? 'ON' : 'OFF'} [Enable:${i}] [Disable:${i}]`);
         });
-        lines.forEach((line, i) => setTimeout(() => message(line), i * 500));
+        lines.forEach((line, i) => setTimeout(() => message(line), i * 100));
     }
     function setSetting(index, value) {
         const def = settingDefs[index];
