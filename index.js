@@ -130,7 +130,13 @@ module.exports = function AutoCardConsume(mod) {
         const chatText = text.replace(/ \(\d+, /g, ' (')
             .replace('(Uncommon)', '(<font color="#7CFC00">Uncommon</font>)')
             .replace('(Rare)', '(<font color="#4DA6FF">Rare</font>)')
-            .replace(', complete', ', <font color="#FFD700">complete</font>');
+            .replace(', complete', ', <font color="#FFD700">complete</font>')
+            // Clickable Yes/No via fake item links (technique from
+            // Yet-Another-Relog-Mod): clicking sends
+            // C_REQUEST_NONDB_ITEM_INFO with the sentinel item id,
+            // which the hook below intercepts as the answer.
+            .replace('[Yes]', '<ChatLinkAction param="1#####54270001@-1@Hail">[Yes]</ChatLinkAction>')
+            .replace('[No]', '<ChatLinkAction param="1#####54270002@-1@Hail">[No]</ChatLinkAction>');
         if (mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }
@@ -290,11 +296,10 @@ module.exports = function AutoCardConsume(mod) {
         if (rarePrompted.has(key) || rareDeclined.has(key)) return;
         rarePrompted.add(key);
         rarePending.push(key);
-        // Clickable admincommand links don't render in Ascendant
-        // proxy chat (verified 2026-12-14), so the answer is a typed
-        // command against the oldest pending prompt.
-        message(`Rare card stack: ${item.amount}x ${cardLabel(item.id)}. Consume it? `
-            + 'Type /8 rare yes or /8 rare no.');
+        // admincommand links don't render clickable in Ascendant
+        // proxy chat (verified 2026-12-14); fake item links do.
+        // Typed /8 rare yes|no remains as a fallback.
+        message(`Rare card stack: ${item.amount}x ${cardLabel(item.id)}. Consume it? [Yes] [No]`);
     }
 
     function cardStacks() {
@@ -598,6 +603,16 @@ module.exports = function AutoCardConsume(mod) {
         });
     } catch (err) {
         log('S_LOGIN hook unavailable; no login state message.', err && err.message);
+    }
+
+    // Intercept clicks on the fake Yes/No item links.
+    try {
+        mod.hook('C_REQUEST_NONDB_ITEM_INFO', '*', (event) => {
+            if (event.item === 54270001) { answerRare('yes'); return false; }
+            if (event.item === 54270002) { answerRare('no'); return false; }
+        });
+    } catch (err) {
+        log('Rare prompt link hook unavailable; typed /8 rare yes|no still works.', err && err.message);
     }
 
     function answerRare(answer, key) {

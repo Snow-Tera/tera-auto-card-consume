@@ -15,11 +15,11 @@ stacks without the quantity dialog.
 That's it. All 589 Ascendant card fragment ids and names are baked
 in, no setup. On login, proxy chat tells you whether auto-consume
 is on or off. Rare (blue) stacks are never eaten silently: the
-module asks first in proxy chat; answer with `/8 rare yes` or `/8 rare no`.
+module asks first in proxy chat with clickable [Yes] [No] links (typed `/8 rare yes` or `/8 rare no` also works).
 
 ## Status
 
-v0.4.6 — verified working in game on TERA Ascendant (2026-12-13).
+v0.4.7 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -44,7 +44,8 @@ Rarity comes from the id series, verified against the Ascendant item
 database: base series (300xxx, 310xxx, ...) common, +1000 uncommon,
 +2000 rare. Auto-consume and `/8 eatcards` eat common and uncommon
 stacks immediately, but hold rare stacks and ask in proxy chat.
-Answer `/8 rare yes` to eat that stack or `/8 rare no` to keep it;
+Click [Yes] to eat that stack or [No] to keep it (or type
+`/8 rare yes` / `/8 rare no`);
 No keeps it and doesn't
 ask again for it this session. Manually right-click consuming a rare
 yourself is never prompted. Set `confirmRare` to `false` in
