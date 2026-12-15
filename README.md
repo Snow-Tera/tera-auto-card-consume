@@ -19,7 +19,7 @@ module asks first with clickable Yes/No links in proxy chat.
 
 ## Status
 
-v0.4.4 — verified working in game on TERA Ascendant (2026-12-13).
+v0.4.5 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item

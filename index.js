@@ -126,7 +126,10 @@ module.exports = function AutoCardConsume(mod) {
         // Proxy chat stays clean: strip the item id from card labels
         // ("(310014, Common)" -> "(Common)"). The Toolbox log keeps
         // the full text with id for debugging.
-        const chatText = text.replace(/ \(\d+, /g, ' (');
+        const chatText = text.replace(/ \(\d+, /g, ' (')
+            .replace('(Uncommon)', '(<font color="#7CFC00">Uncommon</font>)')
+            .replace('(Rare)', '(<font color="#4DA6FF">Rare</font>)')
+            .replace(', complete', ', <font color="#FFD700">complete</font>');
         if (mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }
