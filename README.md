@@ -23,7 +23,10 @@ card Yes/No prompt off in `/8 autocard settings`.
 
 ## Status
 
-v1.2.15 — verified working in game on TERA Ascendant (2026-12-14).
+v1.2.16 — core features verified working in game on TERA Ascendant
+(2026-12-14). The combat-wait behavior added in v1.2.14 is built on a
+combat flag verified across captures from two classes; the deferred
+consume itself is mock-tested and awaiting an in-game confirmation.
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -68,6 +71,12 @@ update, after two failed full-stack attempts it switches to
 consuming 1 at a time until the stack is gone or the collection
 completes, which also teaches it the count.
 
+The server also rejects consumes in combat, so eating waits combat
+out instead of burning its retry attempts: approve a rare stack
+mid-fight and proxy chat says it will consume when out of combat,
+then it eats on its own once you're clear (checked every 2 seconds).
+Auto-consume and `/8 eatcards` defer the same way.
+
 ## Install
 
 1. Close TERA Toolbox.
@@ -96,15 +105,16 @@ the id is saved to `module_settings.json` automatically.
 ## Settings UI
 
 `/8 autocard settings` prints the same settings into proxy chat,
-each with clickable green [Enable] / red [Disable] buttons — no
+each with clickable [Enable] / [Disable] buttons — no
 alt-tab needed. In Toolbox GUI mode, `/8 autocard ui` opens a
 settings window with
 toggles for mod enabled, auto-consume, the rare-stack prompt,
 collection export at login, leftover-stack reporting, quiet mode
 (hide Consumed lines in chat), login message, chat colors, and
 debug logging. Turning chat colors off plain-texts the rarity
-word and the Yes/No and Enable/Disable buttons; the buttons stay
-clickable.
+word and the gold "complete"; the Yes/No and Enable/Disable buttons
+are uncolored either way (colored link text makes the client drop
+the whole chat line) and stay clickable.
 Changes apply immediately and persist. In console mode the commands
 below cover the same settings.
 
