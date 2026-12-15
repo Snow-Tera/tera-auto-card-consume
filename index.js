@@ -207,7 +207,7 @@ module.exports = function AutoCardConsume(mod) {
                         ? sentEntry.countBefore : collectionCounts.get(item.id);
                     const leftover = leftoverReporting && before !== undefined && before + eaten >= 20
                         ? ` — ${item.amount} fragment(s) left over` : '';
-                    message(`Consumed ${eaten}x ${cardLabel(item.id)}${progressSuffix(item.id, eaten, sentEntry)}${leftover}`, true);
+                    reportConsumed(item.id, eaten, sentEntry, leftover);
                     // Progress: reset the attempt cap so amount-1 mode
                     // keeps eating one at a time until the stack is gone
                     // or the collection completes (then attempts fail and
@@ -312,13 +312,55 @@ module.exports = function AutoCardConsume(mod) {
         return ` — collection ${now}/20${now >= 20 ? ', complete' : ''}`;
     }
 
+    // Consumed lines wait for the server's count-update packet
+    // (38933) so the number shown is server-confirmed, not just
+    // predicted: a friend's completion read 20/20 in chat while the
+    // game UI stayed at 10/20 until relog (2026-12-15). If no
+    // packet arrives within 2.5s, fall back to the prediction
+    // marked (unconfirmed).
+    const pendingReports = new Map(); // id -> [{eaten, sent, leftover, timer}]
+    const lastCountUpdate = new Map(); // id -> {count, at}
+
+    function reportConsumed(id, eaten, sent, leftover) {
+        const before = sent && sent.countBefore !== undefined
+            ? sent.countBefore : collectionCounts.get(id);
+        if (before === undefined) {
+            message(`Consumed ${eaten}x ${cardLabel(id)}${leftover}`, true);
+            return;
+        }
+        const expected = Math.min(20, before + eaten);
+        const recent = lastCountUpdate.get(id);
+        if (recent && Date.now() - recent.at < 3000 && recent.count >= expected) {
+            message(`Consumed ${eaten}x ${cardLabel(id)} — collection ${recent.count}/20${recent.count >= 20 ? ', complete' : ''}${leftover}`, true);
+            return;
+        }
+        const entry = { eaten, sent, leftover, timer: null };
+        entry.timer = setTimeout(() => {
+            const q = pendingReports.get(id) || [];
+            const i = q.indexOf(entry);
+            if (i >= 0) q.splice(i, 1);
+            message(`Consumed ${eaten}x ${cardLabel(id)}${progressSuffix(id, eaten, sent)} (unconfirmed)${leftover}`, true);
+        }, 2500);
+        if (!pendingReports.has(id)) pendingReports.set(id, []);
+        pendingReports.get(id).push(entry);
+    }
+
+    function confirmReports(id, count) {
+        lastCountUpdate.set(id, { count, at: Date.now() });
+        const q = pendingReports.get(id);
+        if (!q || !q.length) return;
+        const entry = q.shift();
+        clearTimeout(entry.timer);
+        message(`Consumed ${entry.eaten}x ${cardLabel(id)} — collection ${count}/20${count >= 20 ? ', complete' : ''}${entry.leftover}`, true);
+    }
+
     // Called when a tracked stack leaves inventory: if we sent a consume
     // for it, that consume landed; if we never sent, it left some other
     // way (removed, traded, fused) and any pending retry is moot.
     function noteStackGone(key, item, confirmed) {
         const sent = sentDbids.get(key);
         if (sent && item && cardIds.has(item.id)) {
-            if (confirmed) message(`Consumed ${item.amount}x ${cardLabel(item.id)}${progressSuffix(item.id, item.amount, sent)}`, true);
+            if (confirmed) reportConsumed(item.id, item.amount, sent, '');
             else message(`Stack ${item.amount}x ${cardLabel(item.id)} no longer in inventory (consumed or removed); dropping it from tracking.`);
         }
         sentDbids.delete(key);
@@ -555,6 +597,7 @@ module.exports = function AutoCardConsume(mod) {
             const count = data.readUInt32LE(8);
             if (!cardIds.has(id) || count > 20) return;
             collectionCounts.set(id, count);
+            confirmReports(id, count);
             if (debug) log(`Collection count: ${cardLabel(id)} = ${count}/20`);
             persist();
         });
