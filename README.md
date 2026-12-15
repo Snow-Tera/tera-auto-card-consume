@@ -19,7 +19,7 @@ module asks first in proxy chat with clickable [Yes] [No] links (typed `/8 rare 
 
 ## Status
 
-v1.1.1 — verified working in game on TERA Ascendant (2026-12-14).
+v1.1.2 — verified working in game on TERA Ascendant (2026-12-14).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -92,7 +92,9 @@ the id is saved to `module_settings.json` automatically.
 
 In Toolbox GUI mode, `/8 autocard ui` opens a settings window with
 toggles for mod enabled, auto-consume, the rare-stack prompt,
-collection export at login, and leftover-stack reporting.
+collection export at login, leftover-stack reporting, quiet mode
+(hide Consumed lines in chat), login message, chat colors, and
+debug logging.
 Changes apply immediately and persist. In console mode the commands
 below cover the same settings.
 

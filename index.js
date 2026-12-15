@@ -71,6 +71,10 @@ module.exports = function AutoCardConsume(mod) {
         settings.confirmRare = confirmRare;
         settings.collectionExport = collectionExport;
         settings.leftoverReporting = leftoverReporting;
+        settings.quietMode = quietMode;
+        settings.loginMessage = loginMessage;
+        settings.chatColors = chatColors;
+        settings.debugLogging = debug;
         // Only learned/extra ids go to settings; the 589 baked-in
         // fragment ids already ship in card-fragments.json.
         const baked = new Set(bakedCardIds);
@@ -84,7 +88,7 @@ module.exports = function AutoCardConsume(mod) {
             return false;
         }
     }
-    let debug = !!config.debug;
+    let debug = settings && typeof settings.debugLogging === 'boolean' ? settings.debugLogging : !!config.debug;
     // On by default; config.json autoEat sets the fresh-install
     // default, a saved /8 eat choice always wins over config.
     let autoEat = settings && typeof settings.autoEat === 'boolean'
@@ -117,6 +121,9 @@ module.exports = function AutoCardConsume(mod) {
         : config.confirmRare !== false;
     let collectionExport = !settings || settings.collectionExport !== false;
     let leftoverReporting = !settings || settings.leftoverReporting !== false;
+    let quietMode = !!(settings && settings.quietMode);
+    let loginMessage = !settings || settings.loginMessage !== false;
+    let chatColors = !settings || settings.chatColors !== false;
 
     // dbid (string) -> { id, amount } for inventory container 0.
     const inventory = new Map();
@@ -130,21 +137,25 @@ module.exports = function AutoCardConsume(mod) {
         mod.log('[autocard]', ...args);
     }
 
-    function message(text) {
+    function message(text, quietable) {
         // Proxy chat stays clean: strip the item id from card labels
         // ("(310014, Common)" -> "(Common)"). The Toolbox log keeps
         // the full text with id for debugging.
-        const chatText = text.replace(/ \(\d+, /g, ' (')
-            .replace('(Uncommon)', '(<font color="#7CFC00">Uncommon</font>)')
-            .replace('(Rare)', '(<font color="#4DA6FF">Rare</font>)')
-            .replace(', complete', ', <font color="#FFD700">complete</font>')
+        let chatText = text.replace(/ \(\d+, /g, ' (');
+        if (chatColors) {
+            chatText = chatText
+                .replace('(Uncommon)', '(<font color="#7CFC00">Uncommon</font>)')
+                .replace('(Rare)', '(<font color="#4DA6FF">Rare</font>)')
+                .replace(', complete', ', <font color="#FFD700">complete</font>');
+        }
+        chatText = chatText
             // Clickable Yes/No via fake item links (technique from
             // Yet-Another-Relog-Mod): clicking sends
             // C_REQUEST_NONDB_ITEM_INFO with the sentinel item id,
             // which the hook below intercepts as the answer.
             .replace('[Yes]', '[<ChatLinkAction param="1#####54270001@-1@Hail"><font color="#7CFC00">Yes</font></ChatLinkAction>]')
             .replace('[No]', '[<ChatLinkAction param="1#####54270002@-1@Hail"><font color="#FF5555">No</font></ChatLinkAction>]');
-        if (mod.command && mod.command.message) mod.command.message(chatText);
+        if (!(quietMode && quietable) && mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }
 
@@ -187,7 +198,7 @@ module.exports = function AutoCardConsume(mod) {
                         ? sentEntry.countBefore : collectionCounts.get(item.id);
                     const leftover = leftoverReporting && before !== undefined && before + eaten >= 20
                         ? ` — ${item.amount} fragment(s) left over` : '';
-                    message(`Consumed ${eaten}x ${cardLabel(item.id)}${progressSuffix(item.id, eaten, sentEntry)}${leftover}`);
+                    message(`Consumed ${eaten}x ${cardLabel(item.id)}${progressSuffix(item.id, eaten, sentEntry)}${leftover}`, true);
                     // Progress: reset the attempt cap so amount-1 mode
                     // keeps eating one at a time until the stack is gone
                     // or the collection completes (then attempts fail and
@@ -291,7 +302,7 @@ module.exports = function AutoCardConsume(mod) {
     function noteStackGone(key, item, confirmed) {
         const sent = sentDbids.get(key);
         if (sent && item && cardIds.has(item.id)) {
-            if (confirmed) message(`Consumed ${item.amount}x ${cardLabel(item.id)}${progressSuffix(item.id, item.amount, sent)}`);
+            if (confirmed) message(`Consumed ${item.amount}x ${cardLabel(item.id)}${progressSuffix(item.id, item.amount, sent)}`, true);
             else message(`Stack ${item.amount}x ${cardLabel(item.id)} no longer in inventory (consumed or removed); dropping it from tracking.`);
         }
         sentDbids.delete(key);
@@ -603,6 +614,7 @@ module.exports = function AutoCardConsume(mod) {
     try {
         hookAnyVersion('S_LOGIN', 14, () => {
             setTimeout(() => {
+                if (!loginMessage) return;
                 if (!enabled) message('Auto Card Consume is disabled (/8 autocard on to enable).');
                 else if (autoEat) message('Auto Card Consume: auto-consume is ON (/8 eat off to stop).');
                 else message('Auto Card Consume: auto-consume is OFF (/8 eat to start).');
@@ -655,10 +667,14 @@ module.exports = function AutoCardConsume(mod) {
             settings.confirmRare = confirmRare;
         settings.collectionExport = collectionExport;
         settings.leftoverReporting = leftoverReporting;
+        settings.quietMode = quietMode;
+        settings.loginMessage = loginMessage;
+        settings.chatColors = chatColors;
+        settings.debugLogging = debug;
             ui = new SettingsUI(mod, require('./settings_structure'), settings, {
                 alwaysOnTop: true,
                 width: 420,
-                height: 300,
+                height: 480,
             });
             ui.on('update', (updated) => {
                 enabled = updated.enabled !== false;
@@ -666,6 +682,10 @@ module.exports = function AutoCardConsume(mod) {
                 confirmRare = updated.confirmRare !== false;
                 collectionExport = updated.collectionExport !== false;
                 leftoverReporting = updated.leftoverReporting !== false;
+                quietMode = !!updated.quietMode;
+                loginMessage = updated.loginMessage !== false;
+                chatColors = updated.chatColors !== false;
+                debug = !!updated.debugLogging;
                 persist();
                 message(`Settings updated: mod ${enabled ? 'on' : 'off'}, `
                     + `auto-consume ${autoEat ? 'on' : 'off'}, `
