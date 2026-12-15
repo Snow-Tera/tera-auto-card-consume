@@ -19,7 +19,7 @@ module asks first in proxy chat with clickable [Yes] [No] links (typed `/8 rare 
 
 ## Status
 
-v0.4.7 — verified working in game on TERA Ascendant (2026-12-13).
+v1.0.0 — verified working in game on TERA Ascendant (2026-12-14).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item

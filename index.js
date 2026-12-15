@@ -135,8 +135,8 @@ module.exports = function AutoCardConsume(mod) {
             // Yet-Another-Relog-Mod): clicking sends
             // C_REQUEST_NONDB_ITEM_INFO with the sentinel item id,
             // which the hook below intercepts as the answer.
-            .replace('[Yes]', '<ChatLinkAction param="1#####54270001@-1@Hail">[Yes]</ChatLinkAction>')
-            .replace('[No]', '<ChatLinkAction param="1#####54270002@-1@Hail">[No]</ChatLinkAction>');
+            .replace('[Yes]', '[<ChatLinkAction param="1#####54270001@-1@Hail"><font color="#7CFC00">Yes</font></ChatLinkAction>]')
+            .replace('[No]', '[<ChatLinkAction param="1#####54270002@-1@Hail"><font color="#FF5555">No</font></ChatLinkAction>]');
         if (mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }
