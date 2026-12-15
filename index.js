@@ -69,6 +69,8 @@ module.exports = function AutoCardConsume(mod) {
         // persist that pause as the user's preference.
         settings.autoEat = rawPausedAutoEat === null ? autoEat : rawPausedAutoEat;
         settings.confirmRare = confirmRare;
+        settings.collectionExport = collectionExport;
+        settings.leftoverReporting = leftoverReporting;
         // Only learned/extra ids go to settings; the 589 baked-in
         // fragment ids already ship in card-fragments.json.
         const baked = new Set(bakedCardIds);
@@ -113,6 +115,8 @@ module.exports = function AutoCardConsume(mod) {
     let confirmRare = settings && typeof settings.confirmRare === 'boolean'
         ? settings.confirmRare
         : config.confirmRare !== false;
+    let collectionExport = !settings || settings.collectionExport !== false;
+    let leftoverReporting = !settings || settings.leftoverReporting !== false;
 
     // dbid (string) -> { id, amount } for inventory container 0.
     const inventory = new Map();
@@ -181,7 +185,7 @@ module.exports = function AutoCardConsume(mod) {
                     const sentEntry = sentDbids.get(key);
                     const before = sentEntry && sentEntry.countBefore !== undefined
                         ? sentEntry.countBefore : collectionCounts.get(item.id);
-                    const leftover = before !== undefined && before + eaten >= 20
+                    const leftover = leftoverReporting && before !== undefined && before + eaten >= 20
                         ? ` — ${item.amount} fragment(s) left over` : '';
                     message(`Consumed ${eaten}x ${cardLabel(item.id)}${progressSuffix(item.id, eaten, sentEntry)}${leftover}`);
                     // Progress: reset the attempt cap so amount-1 mode
@@ -311,7 +315,7 @@ module.exports = function AutoCardConsume(mod) {
             if (!cardIds.has(item.id)) return false;
             if (collectionCounts.get(item.id) >= 20) {
                 const key = String(item.dbid);
-                if (!completeReported.has(key)) {
+                if (leftoverReporting && !completeReported.has(key)) {
                     completeReported.add(key);
                     message(`Leftover stack: ${item.amount}x ${cardLabel(item.id)} — collection already 20/20, left in inventory.`);
                 }
@@ -540,7 +544,7 @@ module.exports = function AutoCardConsume(mod) {
             persist();
             const complete = [...seen].filter((id) => collectionCounts.get(id) >= 20).length;
             log(`Collection loaded: ${seen.size}/${entryCount} cards tracked, ${complete} complete.`);
-            exportCollection();
+            if (collectionExport) exportCollection();
             if (debug) message(`Collection loaded: ${seen.size} cards tracked, ${complete} complete.`);
         });
     } catch (err) {
@@ -649,15 +653,19 @@ module.exports = function AutoCardConsume(mod) {
             settings.enabled = enabled;
             settings.autoEat = autoEat;
             settings.confirmRare = confirmRare;
+        settings.collectionExport = collectionExport;
+        settings.leftoverReporting = leftoverReporting;
             ui = new SettingsUI(mod, require('./settings_structure'), settings, {
                 alwaysOnTop: true,
                 width: 420,
-                height: 200,
+                height: 300,
             });
             ui.on('update', (updated) => {
                 enabled = updated.enabled !== false;
                 autoEat = updated.autoEat !== false;
                 confirmRare = updated.confirmRare !== false;
+                collectionExport = updated.collectionExport !== false;
+                leftoverReporting = updated.leftoverReporting !== false;
                 persist();
                 message(`Settings updated: mod ${enabled ? 'on' : 'off'}, `
                     + `auto-consume ${autoEat ? 'on' : 'off'}, `
