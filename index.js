@@ -155,15 +155,19 @@ module.exports = function AutoCardConsume(mod) {
         // C_REQUEST_NONDB_ITEM_INFO with the sentinel item id, which
         // the hook below intercepts as the answer. The chat-colors
         // setting controls the font tags; links stay clickable either way.
-        // No font tags inside links: colored link text makes the
-        // whole chat line vanish in game (Bryan's catch, 2026-12-14).
-        const link = (id, label) =>
-            `<ChatLinkAction param="1#####${id}@-1@Hail">${label}</ChatLinkAction>`;
+        // Font color goes OUTSIDE the link, never inside: colored
+        // link text makes the whole chat line vanish in game
+        // (Bryan's catch, 2026-12-14). YARM wraps the whole
+        // ChatLinkAction in the font tag, which renders fine.
+        const link = (id, label, color) => {
+            const inner = `<ChatLinkAction param="1#####${id}@-1@Hail">[${label}]</ChatLinkAction>`;
+            return chatColors ? `<font color="${color}">${inner}</font>` : inner;
+        };
         chatText = chatText
-            .replace('[Yes]', `[${link(54270001, 'Yes')}]`)
-            .replace('[No]', `[${link(54270002, 'No')}]`)
-            .replace(/\[Enable:(\d+)\]/g, (m, i) => `[${link(panelButtonIds[Number(i) * 2], 'Enable')}]`)
-            .replace(/\[Disable:(\d+)\]/g, (m, i) => `[${link(panelButtonIds[Number(i) * 2 + 1], 'Disable')}]`);
+            .replace('[Yes]', link(54270001, 'Yes', '#7CFC00'))
+            .replace('[No]', link(54270002, 'No', '#FF6B6B'))
+            .replace(/\[Enable:(\d+)\]/g, (m, i) => link(panelButtonIds[Number(i) * 2], 'Enable', '#7CFC00'))
+            .replace(/\[Disable:(\d+)\]/g, (m, i) => link(panelButtonIds[Number(i) * 2 + 1], 'Disable', '#FF6B6B'));
         if (!(quietMode && quietable) && mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }

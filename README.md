@@ -112,9 +112,8 @@ toggles for mod enabled, auto-consume, the rare-stack prompt,
 collection export at login, leftover-stack reporting, quiet mode
 (hide Consumed lines in chat), login message, chat colors, and
 debug logging. Turning chat colors off plain-texts the rarity
-word and the gold "complete"; the Yes/No and Enable/Disable buttons
-are uncolored either way (colored link text makes the client drop
-the whole chat line) and stay clickable.
+word, the gold "complete", and the green/red Yes/No and
+Enable/Disable buttons
 Changes apply immediately and persist. In console mode the commands
 below cover the same settings.
 
