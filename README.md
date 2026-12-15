@@ -5,21 +5,25 @@ stacks without the quantity dialog.
 
 ## Quick start
 
-1. Install (below), launch TERA through Toolbox.
+1. Install to Toolbox mods (below), start Toolbox, then launch TERA.
 2. Automatic consumption is on by default from here:
    - `/8 eat` — auto-consume card stacks as they appear in your
      inventory (on by default; `/8 eat off` to stop; persists across
      restarts), or
    - `/8 eatcards` — consume every card stack in your inventory now.
+3. `/8 autocard settings` — adjust your preferences for the mod
+   (clickable Enable/Disable buttons in proxy chat).
 
-That's it. All 589 Ascendant card fragment ids and names are baked
-in, no setup. On login, proxy chat tells you whether auto-consume
-is on or off. Rare (blue) stacks are never eaten silently: the
-module asks first in proxy chat with clickable [Yes] [No] links (typed `/8 rare yes` or `/8 rare no` also works).
+All 589 Ascendant card fragment ids and names are baked in, no
+setup. On login, proxy chat tells you whether auto-consume is on or
+off. Rare (blue) stacks are never eaten silently: the module asks
+first in proxy chat with clickable [Yes] [No] links (typed
+`/8 rare yes` or `/8 rare no` also works). You can turn the rare
+card Yes/No prompt off in `/8 autocard settings`.
 
 ## Status
 
-v1.2.14 — verified working in game on TERA Ascendant (2026-12-14).
+v1.2.15 — verified working in game on TERA Ascendant (2026-12-14).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
