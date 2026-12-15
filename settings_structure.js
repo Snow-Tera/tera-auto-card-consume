@@ -7,6 +7,6 @@ module.exports = [
     { key: 'leftoverReporting', name: 'Report leftover stacks', type: 'bool' },
     { key: 'quietMode', name: 'Quiet mode (hide Consumed lines in chat)', type: 'bool' },
     { key: 'loginMessage', name: 'Show auto-consume state at login', type: 'bool' },
-    { key: 'chatColors', name: 'Color rarity words in chat', type: 'bool' },
+    { key: 'chatColors', name: 'Chat colors (rarity, Yes/No, Enable/Disable)', type: 'bool' },
     { key: 'debugLogging', name: 'Debug logging', type: 'bool' },
 ];

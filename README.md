@@ -19,7 +19,7 @@ module asks first in proxy chat with clickable [Yes] [No] links (typed `/8 rare 
 
 ## Status
 
-v1.2.0 — verified working in game on TERA Ascendant (2026-12-14).
+v1.2.1 — verified working in game on TERA Ascendant (2026-12-14).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -48,8 +48,9 @@ Click [Yes] to eat that stack or [No] to keep it (or type
 `/8 rare yes` / `/8 rare no`);
 No keeps it and doesn't
 ask again for it this session. Manually right-click consuming a rare
-yourself is never prompted. Set `confirmRare` to `false` in
-`config.json` to eat rares silently.
+yourself is never prompted. Turn off "Ask before consuming rare stacks" in the settings
+(`/8 autocard settings` or `/8 autocard ui`) to eat rares silently;
+`confirmRare` in `config.json` sets the fresh-install default.
 
 The server rejects a consume larger than the collection still needs
 (a 19/20 collection refuses a stack of 5 outright). The module
@@ -97,7 +98,9 @@ settings window with
 toggles for mod enabled, auto-consume, the rare-stack prompt,
 collection export at login, leftover-stack reporting, quiet mode
 (hide Consumed lines in chat), login message, chat colors, and
-debug logging.
+debug logging. Turning chat colors off plain-texts the rarity
+word and the Yes/No and Enable/Disable buttons; the buttons stay
+clickable.
 Changes apply immediately and persist. In console mode the commands
 below cover the same settings.
 
@@ -114,6 +117,9 @@ none of it is necessary for normal use.
 - `/8 autocard auto on` / `auto off` — auto-consume stacks as they appear (alias: `/8 eat`, `/8 eat off`)
 - `/8 autocard eat` — consume all card stacks in inventory now (alias: `/8 eatcards`)
 - `/8 autocard on` / `off` — enable/disable
+- `/8 autocard settings` — print all settings in proxy chat with clickable [Enable] / [Disable] buttons
+- `/8 autocard ui` — open the settings window (Toolbox GUI mode)
+- `/8 rare yes` / `/8 rare no` — answer a rare-stack prompt by typing instead of clicking
 - `/8 autocard learn` — record the next used item's id as a card
 - `/8 autocard cards` — list known card item ids
 - `/8 autocard forget <id>` / `forget all` — remove learned card ids
@@ -162,9 +168,11 @@ Chat shows the card name, rarity, and collection progress after the consume, e.g
 - `enabled` — start enabled (only used until the on/off command saves a
   preference to `module_settings.json`)
 - `debug` — log every `C_USE_ITEM`
-- `confirmRare` — ask before auto-consuming rare (blue) card
-  stacks; answer `/8 rare yes|no` in proxy chat (default `true`).
-  No means not asked again for that stack this session.
+- `confirmRare` — fresh-install default for asking before
+  auto-consuming rare (blue) card stacks (default `true`); a saved
+  settings choice always wins. Answer by clicking [Yes] / [No] or
+  typing `/8 rare yes|no`. No means not asked again for that stack
+  this session.
 - `autoEat` — fresh-install default for auto-consume (default
   `true`). A player's saved `/8 eat` / `/8 eat off` choice always
   wins over this; it only decides the very first run.

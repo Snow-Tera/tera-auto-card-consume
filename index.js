@@ -148,17 +148,18 @@ module.exports = function AutoCardConsume(mod) {
                 .replace('(Rare)', '(<font color="#4DA6FF">Rare</font>)')
                 .replace(', complete', ', <font color="#FFD700">complete</font>');
         }
+        // Clickable Yes/No and Enable/Disable via fake item links
+        // (technique from Yet-Another-Relog-Mod): clicking sends
+        // C_REQUEST_NONDB_ITEM_INFO with the sentinel item id, which
+        // the hook below intercepts as the answer. The chat-colors
+        // setting controls the font tags; links stay clickable either way.
+        const link = (id, label, color) =>
+            `<ChatLinkAction param="1#####${id}@-1@Hail">${chatColors ? `<font color="${color}">${label}</font>` : label}</ChatLinkAction>`;
         chatText = chatText
-            // Clickable Yes/No via fake item links (technique from
-            // Yet-Another-Relog-Mod): clicking sends
-            // C_REQUEST_NONDB_ITEM_INFO with the sentinel item id,
-            // which the hook below intercepts as the answer.
-            .replace('[Yes]', '[<ChatLinkAction param="1#####54270001@-1@Hail"><font color="#7CFC00">Yes</font></ChatLinkAction>]')
-            .replace('[No]', '[<ChatLinkAction param="1#####54270002@-1@Hail"><font color="#FF5555">No</font></ChatLinkAction>]')
-            .replace(/\[Enable:(\d+)\]/g, (m, i) =>
-                `[<ChatLinkAction param="1#####${54270010 + Number(i) * 2}@-1@Hail"><font color="#7CFC00">Enable</font></ChatLinkAction>]`)
-            .replace(/\[Disable:(\d+)\]/g, (m, i) =>
-                `[<ChatLinkAction param="1#####${54270011 + Number(i) * 2}@-1@Hail"><font color="#FF5555">Disable</font></ChatLinkAction>]`);
+            .replace('[Yes]', `[${link(54270001, 'Yes', '#7CFC00')}]`)
+            .replace('[No]', `[${link(54270002, 'No', '#FF5555')}]`)
+            .replace(/\[Enable:(\d+)\]/g, (m, i) => `[${link(54270010 + Number(i) * 2, 'Enable', '#7CFC00')}]`)
+            .replace(/\[Disable:(\d+)\]/g, (m, i) => `[${link(54270011 + Number(i) * 2, 'Disable', '#FF5555')}]`);
         if (!(quietMode && quietable) && mod.command && mod.command.message) mod.command.message(chatText);
         log(text);
     }
@@ -807,7 +808,7 @@ module.exports = function AutoCardConsume(mod) {
                     break;
                 }
                 default:
-                    message(`Auto Card Consume is ${enabled ? 'enabled' : 'disabled'}. Commands: eat, auto on|off, on, off, debug, learn, cards, forget <id|all>.`);
+                    message(`Auto Card Consume is ${enabled ? 'enabled' : 'disabled'}. Commands: eat, auto on|off, on, off, settings, ui, rare yes|no, debug, learn, cards, forget <id|all>.`);
             }
         });
     }
