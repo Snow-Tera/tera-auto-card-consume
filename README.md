@@ -19,7 +19,7 @@ module asks first with clickable Yes/No links in proxy chat.
 
 ## Status
 
-v0.4.3 — verified working in game on TERA Ascendant (2026-12-13).
+v0.4.4 — verified working in game on TERA Ascendant (2026-12-13).
 
 All 589 Ascendant card fragment item ids are baked in
 (`card-fragments.json`, extracted 2026-12-13 from the Ascendant item
@@ -134,6 +134,8 @@ to the Toolbox log:
 - `Stack 5x Card Fragment - Kaidun (310007, Common) no longer in inventory
   (consumed or removed); dropping it from tracking.` — a stack the
   module tried to eat vanished from a fresh inventory dump.
+
+Stacks that overshoot a completion report the leftovers (`— 3 fragment(s) left over`), and stacks for already-completed cards are flagged once per session instead of being silently skipped. At login, the full collection is exported to the Toolbox log (not chat), grouped by card type and alphabetical within each group, one line per card with all rarities, e.g. `Akalath Travan (Monster) Common 7/20, Uncommon 16/20, Rare 0/20`, plus per-rarity totals.
 
 Chat shows the card name, rarity, and collection progress after the consume, e.g. `Consumed 5x Card Fragment - Legate Mureksark (Common) — collection 15/20`. The Toolbox log keeps the item id too.
 

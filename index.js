@@ -98,6 +98,7 @@ module.exports = function AutoCardConsume(mod) {
     let rawTimer = null;
     let rawPausedAutoEat = null; // autoEat value to restore after a capture
     const rarePrompted = new Set(); // dbids with a pending rare prompt
+    const completeReported = new Set(); // dbids already flagged as completed-card leftovers
     const rareDeclined = new Set(); // dbids the player said No to
     const rareApproved = new Set(); // dbids the player said Yes to
     // Collection counts learned from the server's count-update packet
@@ -164,7 +165,12 @@ module.exports = function AutoCardConsume(mod) {
                 const prevStack = inventory.get(key);
                 if (prevStack && item.amount < prevStack.amount && sentDbids.has(key)) {
                     const eaten = prevStack.amount - item.amount;
-                    message(`Consumed ${eaten}x ${cardLabel(item.id)}${progressSuffix(item.id, eaten, sentDbids.get(key))}`);
+                    const sentEntry = sentDbids.get(key);
+                    const before = sentEntry && sentEntry.countBefore !== undefined
+                        ? sentEntry.countBefore : collectionCounts.get(item.id);
+                    const leftover = before !== undefined && before + eaten >= 20
+                        ? ` — ${item.amount} fragment(s) left over` : '';
+                    message(`Consumed ${eaten}x ${cardLabel(item.id)}${progressSuffix(item.id, eaten, sentEntry)}${leftover}`);
                     // Progress: reset the attempt cap so amount-1 mode
                     // keeps eating one at a time until the stack is gone
                     // or the collection completes (then attempts fail and
@@ -288,7 +294,14 @@ module.exports = function AutoCardConsume(mod) {
         const now = Date.now();
         return [...inventory.values()].filter((item) => {
             if (!cardIds.has(item.id)) return false;
-            if (collectionCounts.get(item.id) >= 20) return false;
+            if (collectionCounts.get(item.id) >= 20) {
+                const key = String(item.dbid);
+                if (!completeReported.has(key)) {
+                    completeReported.add(key);
+                    message(`Leftover stack: ${item.amount}x ${cardLabel(item.id)} — collection already 20/20, left in inventory.`);
+                }
+                return false;
+            }
             if (confirmRare && cardRarity(item.id) === 'Rare'
                 && !rareApproved.has(String(item.dbid))) {
                 promptRare(item);
@@ -512,10 +525,57 @@ module.exports = function AutoCardConsume(mod) {
             persist();
             const complete = [...seen].filter((id) => collectionCounts.get(id) >= 20).length;
             log(`Collection loaded: ${seen.size}/${entryCount} cards tracked, ${complete} complete.`);
+            exportCollection();
             if (debug) message(`Collection loaded: ${seen.size} cards tracked, ${complete} complete.`);
         });
     } catch (err) {
         log('Collection list hook unavailable.', err && err.message);
+    }
+
+    // Full collection dump to the Toolbox log (not chat) whenever the
+    // login list parses: grouped by card type, alphabetical within
+    // each group, one line per card with all three rarities, plus
+    // per-rarity totals.
+    function exportCollection() {
+        const categories = [
+            [310000, 'Characters', 'Character'],
+            [320000, 'Monsters', 'Monster'],
+            [330000, 'Gatherables', 'Gatherable'],
+            [340000, 'Fish', 'Fish'],
+            [360000, 'Locations', 'Location'],
+            [Infinity, 'Pets & Special', 'Pet & Special'],
+        ];
+        const byName = new Map(); // name -> {cat, plural, counts:{Common,Uncommon,Rare}}
+        const totals = { Common: 0, Uncommon: 0, Rare: 0 };
+        const possible = { Common: 0, Uncommon: 0, Rare: 0 };
+        for (const id of bakedCardIds) {
+            const name = bakedCardNames[String(id)] || `Card ${id}`;
+            const [limit, plural, singular] = categories.find(([lim]) => id < lim);
+            if (!byName.has(name)) byName.set(name, { plural, singular, counts: {} });
+            const rarity = cardRarity(id);
+            const count = collectionCounts.get(id) || 0;
+            byName.get(name).counts[rarity] = count;
+            totals[rarity] += count;
+            possible[rarity] += 20;
+        }
+        log('--- Collection export ---');
+        for (const [, plural] of categories) {
+            const names = [...byName.entries()]
+                .filter(([, v]) => v.plural === plural)
+                .sort(([a], [b]) => a.localeCompare(b));
+            if (!names.length) continue;
+            log(`== ${plural} ==`);
+            for (const [name, v] of names) {
+                const parts = ['Common', 'Uncommon', 'Rare']
+                    .filter((r) => v.counts[r] !== undefined)
+                    .map((r) => `${r} ${v.counts[r]}/20`);
+                log(`${name} (${v.singular}) ${parts.join(', ')}`);
+            }
+        }
+        log(`Totals: Common ${totals.Common}/${possible.Common}, `
+            + `Uncommon ${totals.Uncommon}/${possible.Uncommon}, `
+            + `Rare ${totals.Rare}/${possible.Rare}`);
+        log('--- End collection export ---');
     }
 
     // --- Login state message -------------------------------------------------
