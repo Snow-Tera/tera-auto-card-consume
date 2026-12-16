@@ -23,8 +23,9 @@ card Yes/No prompt off in `/8 autocard settings`.
 
 ## Status
 
-v1.2.16 — core features verified working in game on TERA Ascendant
-(2026-12-14). The combat-wait behavior added in v1.2.14 is built on a
+v1.2.20 — core features verified working in game on TERA Ascendant
+(2026-12-14), including the colored Yes/No and Enable/Disable buttons
+(2026-12-15). The combat-wait behavior added in v1.2.14 is built on a
 combat flag verified across captures from two classes; the deferred
 consume itself is mock-tested and awaiting an in-game confirmation.
 
@@ -90,7 +91,7 @@ Auto-consume and `/8 eatcards` defer the same way.
 In practice there is no setup step: the module captures its packet
 template from the first item you use each session (any item, not just a
 card), which has normally already happened by the time card fragments
-drop. Only if it ever says "No C_USE_ITEM template yet" do you need to
+drop. Only if it ever says "No item-use template yet" do you need to
 use an item once manually, then:
 
 - `/8 eat` — consume card stacks automatically as they appear in
@@ -100,7 +101,9 @@ use an item once manually, then:
 
 `/8 autocard learn` remains as a fallback for anything not in the baked
 list (for example complete cards): type it, consume one manually, and
-the id is saved to `module_settings.json` automatically.
+the id is saved to `module_settings.json` automatically. Learn mode
+refuses item ids outside the card fragment range (300000-369999), so a
+stray non-card can't be learned by accident.
 
 ## Settings UI
 
