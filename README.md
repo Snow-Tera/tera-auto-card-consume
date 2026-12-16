@@ -16,7 +16,7 @@ stacks without the quantity dialog.
 
 All 589 Ascendant card fragment ids and names are baked in, no
 setup. On login, proxy chat tells you whether auto-consume is on or
-off. Rare (blue) stacks are never eaten silently: the module asks
+off and points you at `/8 autocard settings`. Rare (blue) stacks are never eaten silently: the module asks
 first in proxy chat with clickable [Yes] [No] links (typed
 `/8 rare yes` or `/8 rare no` also works). You can turn the rare
 card Yes/No prompt off in `/8 autocard settings`.

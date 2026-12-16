@@ -703,8 +703,8 @@ module.exports = function AutoCardConsume(mod) {
             setTimeout(() => {
                 if (!loginMessage) return;
                 if (!enabled) message('Auto Card Consume is disabled (/8 autocard on to enable).');
-                else if (autoEat) message('Auto Card Consume: auto-consume is ON (/8 eat off to stop).');
-                else message('Auto Card Consume: auto-consume is OFF (/8 eat to start).');
+                else if (autoEat) message('Auto Card Consume: auto-consume is ON (/8 eat off to stop). "/8 autocard settings" to adjust your mod preferences.');
+                else message('Auto Card Consume: auto-consume is OFF (/8 eat to start). "/8 autocard settings" to adjust your mod preferences.');
             }, 3000);
         });
     } catch (err) {
