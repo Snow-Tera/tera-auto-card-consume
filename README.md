@@ -23,7 +23,7 @@ card Yes/No prompt off in `/8 autocard settings`.
 
 ## Status
 
-v1.2.20 — core features verified working in game on TERA Ascendant
+Core features verified working in game on TERA Ascendant
 (2026-12-14), including the colored Yes/No and Enable/Disable buttons
 (2026-12-15). The combat-wait behavior added in v1.2.14 is built on a
 combat flag verified across captures from two classes; the deferred
