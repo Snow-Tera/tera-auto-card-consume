@@ -905,7 +905,9 @@ module.exports = function AutoCardConsume(mod) {
                         ui.show();
                         // Electron can serve a cached copy of the page
                         // after an update; force a fresh load.
-                        try { ui.window.webContents.reloadIgnoringCache(); } catch (e) { /* first open */ }
+                        // Load the embedded page directly; no file
+                        // on disk involved at all.
+                        try { ui.window.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(UI_HTML)); } catch (e) { /* keep file page */ }
                         // Host.show() alone leaves the window behind
                         // the game (verified 2026-12-16, borderless);
                         // force it forward like NGSP's panel.
