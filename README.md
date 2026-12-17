@@ -11,8 +11,8 @@ stacks without the quantity dialog.
      inventory (on by default; `/8 eat off` to stop; persists across
      restarts), or
    - `/8 eatcards` — consume every card stack in your inventory now.
-3. `/8 autocard settings` — adjust your preferences for the mod
-   (clickable Enable/Disable buttons in proxy chat).
+3. `/8 autocard ui` — adjust your preferences for the mod in the
+   settings window (or click [Click Here] in the login message).
 
 All 589 Ascendant card fragment ids and names are baked in, no
 setup. On login, proxy chat tells you whether auto-consume is on or
