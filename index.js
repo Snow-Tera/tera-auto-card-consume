@@ -148,6 +148,7 @@ module.exports = function AutoCardConsume(mod) {
             chatText = chatText
                 .replace('(Uncommon)', '(<font color="#7CFC00">Uncommon</font>)')
                 .replace('(Rare)', '(<font color="#4DA6FF">Rare</font>)')
+                .replace('(Superior)', '(<font color="#FFA500">Superior</font>)')
                 .replace(/, complete(?![a-z])/, ', <font color="#FFD700">complete</font>');
         }
         // Clickable Yes/No and Enable/Disable via fake item links
@@ -287,10 +288,13 @@ module.exports = function AutoCardConsume(mod) {
 
     // --- Consume logging ----------------------------------------------------
     // Rarity by id series, verified against the Ascendant item
-    // database: base series common, +1000 uncommon, +2000 rare.
+    // database: base series common, +1000 uncommon, +2000 rare,
+    // +3000 superior (Bryan, 2026-12-16).
     function cardRarity(id) {
         const series = Math.floor(id / 1000) % 10;
-        return series === 2 ? 'Rare' : series === 1 ? 'Uncommon' : 'Common';
+        return series === 3 ? 'Superior'
+            : series === 2 ? 'Rare'
+            : series === 1 ? 'Uncommon' : 'Common';
     }
     // Category by id range, from the Ascendant item database layout.
     function cardLabel(id) {
@@ -397,7 +401,7 @@ module.exports = function AutoCardConsume(mod) {
                 }
                 return false;
             }
-            if (confirmRare && cardRarity(item.id) === 'Rare'
+            if (confirmRare && (cardRarity(item.id) === 'Rare' || cardRarity(item.id) === 'Superior')
                 && !rareApproved.has(String(item.dbid))) {
                 promptRare(item);
                 return false;
@@ -666,8 +670,8 @@ module.exports = function AutoCardConsume(mod) {
             [Infinity, 'Pets & Special', 'Pet & Special'],
         ];
         const byName = new Map(); // name -> {cat, plural, counts:{Common,Uncommon,Rare}}
-        const totals = { Common: 0, Uncommon: 0, Rare: 0 };
-        const possible = { Common: 0, Uncommon: 0, Rare: 0 };
+        const totals = { Common: 0, Uncommon: 0, Rare: 0, Superior: 0 };
+        const possible = { Common: 0, Uncommon: 0, Rare: 0, Superior: 0 };
         for (const id of bakedCardIds) {
             const name = bakedCardNames[String(id)] || `Card ${id}`;
             const [limit, plural, singular] = categories.find(([lim]) => id < lim);
@@ -686,7 +690,7 @@ module.exports = function AutoCardConsume(mod) {
             if (!names.length) continue;
             log(`== ${plural} ==`);
             for (const [name, v] of names) {
-                const parts = ['Common', 'Uncommon', 'Rare']
+                const parts = ['Common', 'Uncommon', 'Rare', 'Superior'].filter(r => byName.get(name).counts[r] !== undefined || r !== 'Superior')
                     .filter((r) => v.counts[r] !== undefined)
                     .map((r) => `${r} ${v.counts[r]}/20`);
                 log(`${name} (${v.singular}) ${parts.join(', ')}`);
@@ -694,7 +698,8 @@ module.exports = function AutoCardConsume(mod) {
         }
         log(`Totals: Common ${totals.Common}/${possible.Common}, `
             + `Uncommon ${totals.Uncommon}/${possible.Uncommon}, `
-            + `Rare ${totals.Rare}/${possible.Rare}`);
+            + `Rare ${totals.Rare}/${possible.Rare}, `
+            + `Superior ${totals.Superior}/${possible.Superior}`);
         log('--- End collection export ---');
     }
 
