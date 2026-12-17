@@ -1,12 +1,12 @@
 {
   "author": "symtato",
-  "description": "Auto-consumes card fragment stacks on TERA Ascendant, no quantity dialog. Collection-aware: eats exactly what's needed, skips completed cards, asks before rares. /8 eat toggles auto-consume, /8 autocard settings for options.",
+  "description": "Auto-consumes card fragment stacks on TERA Ascendant, no quantity dialog. Collection-aware: eats exactly what's needed, skips completed cards, asks before rares. /8 eat toggles auto-consume, /8 autocard ui for options.",
   "disableAutoUpdate": false,
   "name": "Auto Card Consume",
   "servers": [
     "https://raw.githubusercontent.com/symtato/tera-auto-card-consume/main/"
   ],
-  "version": "1.3.9",
+  "version": "1.3.10",
   "options": {
     "settingsVersion": 1,
     "settingsFile": "module_settings.json",

@@ -899,6 +899,9 @@ module.exports = function AutoCardConsume(mod) {
                 case 'ui':
                     if (ui) {
                         ui.show();
+                        // Electron can serve a cached copy of the page
+                        // after an update; force a fresh load.
+                        try { ui.window.webContents.reloadIgnoringCache(); } catch (e) { /* first open */ }
                         // Host.show() alone leaves the window behind
                         // the game (verified 2026-12-16, borderless);
                         // force it forward like NGSP's panel.
