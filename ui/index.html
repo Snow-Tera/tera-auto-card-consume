@@ -58,6 +58,7 @@
   // does not reach the mod on Ascendant's Toolbox build.
   window.__pending = [];
   window.__renderState = (state) => {
+    if (state.version) document.getElementById('ver').textContent = 'v' + state.version;
     const s = document.getElementById('settings');
     s.innerHTML = '';
     state.settings.forEach((def, i) => {
