@@ -824,6 +824,7 @@ module.exports = function AutoCardConsume(mod) {
                 width: 460,
                 height: 560,
                 title: 'Auto Card Consume',
+                autoHideMenuBar: true,
             }, false);
             ui.on('ready', pushUiState);
             ui.on('setSetting', (index, value) => { setSetting(index, !!value); pushUiState(); });
