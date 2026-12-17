@@ -14,16 +14,21 @@
   .row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #33373d; }
   .toggle { background:#4f545c; color:#fff; border:none; border-radius:12px; padding:4px 14px; cursor:pointer; min-width:64px; }
   .toggle.on { background:#43b581; }
-  h3 { color:#7cfc00; margin:14px 0 6px; font-size:14px; }
+  h3 { color:#fff; font-weight:bold; margin:0; font-size:15px; }
+  .cat { border:1px solid #33373d; border-radius:8px; margin:14px 0; overflow:hidden; }
+  .cat h3 { background:#2c2f33; padding:8px 12px; border-bottom:1px solid #33373d; }
+  .cat .stat { padding:7px 12px; }
+  .cat .stat + .stat { border-top:1px solid #26292e; }
+  #ver { font-size:12px; color:#8e9297; font-weight:normal; }
   .stat { display:flex; justify-content:space-between; padding:3px 0; }
-  .rare { color:#4da6ff; } .uncommon { color:#7cfc00; }
+  .rare { color:#4da6ff; } .superior { color:#ffa500; } .uncommon { color:#7cfc00; }
   code { background:#2c2f33; padding:1px 6px; border-radius:4px; }
   .cmd { padding:6px 0; border-bottom:1px solid #33373d; }
   .empty { color:#8e9297; }
 </style>
 </head>
 <body>
-<header>Auto Card Consume</header>
+<header>Auto Card Consume <span id="ver"></span></header>
 <nav>
   <button data-tab="settings" class="active">Settings</button>
   <button data-tab="stats">Session Stats</button>
