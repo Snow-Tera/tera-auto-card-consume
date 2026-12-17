@@ -826,7 +826,7 @@ module.exports = function AutoCardConsume(mod) {
                 title: 'Auto Card Consume',
                 autoHideMenuBar: true,
             }, false);
-            ui.on('ready', pushUiState);
+            ui.on('ready', () => { log('UI window ready, sending state.'); pushUiState(); });
             ui.on('setSetting', (index, value) => { setSetting(index, !!value); pushUiState(); });
         }
     } catch (err) {
@@ -892,6 +892,10 @@ module.exports = function AutoCardConsume(mod) {
                             }
                         } catch (e) { /* window internals differ */ }
                         pushUiState();
+                        // Page may not be listening yet on first open;
+                        // resend shortly after.
+                        setTimeout(pushUiState, 1000);
+                        setTimeout(pushUiState, 2500);
                     }
                     else message('Settings UI needs Toolbox GUI mode. Commands still work: /8 eat [off], /8 autocard settings.');
                     break;
