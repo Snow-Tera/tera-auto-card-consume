@@ -814,8 +814,25 @@ module.exports = function AutoCardConsume(mod) {
         };
     }
     function pushUiState() {
-        if (ui) { try { ui.send('state', uiState()); } catch (e) { /* window closed */ } }
+        if (!ui || !ui.window) return;
+        try {
+            ui.window.webContents.executeJavaScript(
+                `window.__renderState && window.__renderState(${JSON.stringify(uiState())})`);
+        } catch (e) { /* window closed */ }
     }
+    // Poll the page for toggle clicks (see ui/index.html).
+    setInterval(() => {
+        if (!ui || !ui.window) return;
+        try {
+            ui.window.webContents.executeJavaScript(
+                'window.__pending ? window.__pending.splice(0) : []')
+                .then((pending) => {
+                    if (!pending || !pending.length) return;
+                    pending.forEach(([index, value]) => setSetting(index, !!value));
+                    pushUiState();
+                }).catch(() => {});
+        } catch (e) { /* window closed */ }
+    }, 500);
     try {
         if (global.TeraProxy && global.TeraProxy.GUIMode) {
             const { Host } = require('tera-mod-ui');
@@ -826,8 +843,6 @@ module.exports = function AutoCardConsume(mod) {
                 title: 'Auto Card Consume',
                 autoHideMenuBar: true,
             }, false);
-            ui.on('ready', () => { log('UI window ready, sending state.'); pushUiState(); });
-            ui.on('setSetting', (index, value) => { setSetting(index, !!value); pushUiState(); });
         }
     } catch (err) {
         log('Custom UI unavailable.', err && err.message);

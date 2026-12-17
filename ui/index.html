@@ -48,19 +48,16 @@
   <div class="cmd"><code>/8 autocard debuglogin</code> — capture packets at next login</div>
 </section>
 <script>
-  // Tabs first, so they work even if IPC setup fails.
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
     document.querySelectorAll('nav button, section').forEach(el => el.classList.remove('active'));
     b.classList.add('active');
     document.getElementById(b.dataset.tab).classList.add('active');
   });
-  // Talk to the Host over tera-mod-ui's IPC channel directly:
-  // require('tera-mod-ui') does not resolve from a mod's ui folder.
-  let ipc = null;
-  try { ipc = require('electron').ipcRenderer; } catch (e) { /* no electron */ }
-  const send = (name, ...args) => { if (ipc) ipc.send('tera-mod-ui-ipc', name, ...args); };
-  if (ipc) ipc.on('tera-mod-ui-ipc', (event, name, state) => {
-    if (name !== 'state') return;
+  // The mod pushes state by calling __renderState directly and
+  // polls __pending for toggle clicks: tera-mod-ui's IPC handshake
+  // does not reach the mod on Ascendant's Toolbox build.
+  window.__pending = [];
+  window.__renderState = (state) => {
     const s = document.getElementById('settings');
     s.innerHTML = '';
     state.settings.forEach((def, i) => {
@@ -69,7 +66,7 @@
       const btn = document.createElement('button');
       btn.className = 'toggle' + (def.value ? ' on' : '');
       btn.textContent = def.value ? 'ON' : 'OFF';
-      btn.onclick = () => send('setSetting', i, !def.value);
+      btn.onclick = () => window.__pending.push([i, !def.value]);
       row.append(label, btn); s.append(row);
     });
     const st = document.getElementById('stats');
@@ -88,8 +85,7 @@
       const amt = document.createElement('span'); amt.textContent = entry.amount + 'x';
       row.append(name, amt); st.append(row);
     });
-  });
-  send('ready');
+  };
 </script>
 </body>
 </html>
