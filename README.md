@@ -197,4 +197,4 @@ Chat shows the card name, rarity, and collection progress after the consume, e.g
   your Toolbox build
 - `autoRetryMs` — auto-mode retry sweep interval (default 5000)
 
-Card boxes: when Card Fragment boxes (69000-69025, Partner 208099/208100) appear in inventory, proxy chat offers a purple [Open All] link (setting: Ask to open all card boxes, on by default). Clicking opens every box with the gacha window suppressed, re-firing on loot events; stops when boxes run out or the game reports it cannot continue (including inventory full). Prompted once per batch.
+Card boxes: when Card Fragment boxes (69000-69004 and 69009-69025 (69005-69008 are trade tokens, excluded), Partner 208099/208100) appear in inventory, proxy chat offers a purple [Open All] link (setting: Ask to open all card boxes, on by default). Clicking opens every box with the gacha window suppressed, re-firing on loot events; stops when boxes run out or the game reports it cannot continue (including inventory full). Prompted once per batch.
