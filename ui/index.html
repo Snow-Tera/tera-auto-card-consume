@@ -72,18 +72,20 @@
     const st = document.getElementById('stats');
     st.innerHTML = '';
     if (!state.stats.length) { st.innerHTML = '<p class="empty">No cards consumed yet this session.</p>'; return; }
-    let lastCat = '';
+    let lastCat = '', box = null;
     state.stats.forEach(entry => {
       if (entry.category !== lastCat) {
         lastCat = entry.category;
-        const h = document.createElement('h3'); h.textContent = lastCat; st.append(h);
+        box = document.createElement('div'); box.className = 'cat';
+        const h = document.createElement('h3'); h.textContent = lastCat;
+        box.append(h); st.append(box);
       }
       const row = document.createElement('div'); row.className = 'stat';
       const name = document.createElement('span');
       name.textContent = entry.name + ' (' + entry.rarity + ')';
       if (entry.rarity !== 'Common') name.className = entry.rarity.toLowerCase();
       const amt = document.createElement('span'); amt.textContent = entry.amount + 'x';
-      row.append(name, amt); st.append(row);
+      row.append(name, amt); box.append(row);
     });
   };
 </script>
