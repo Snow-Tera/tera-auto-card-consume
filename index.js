@@ -841,7 +841,7 @@ module.exports = function AutoCardConsume(mod) {
     try {
         if (global.TeraProxy && global.TeraProxy.GUIMode) {
             const { Host } = require('tera-mod-ui');
-            ui = new Host(mod, 'ui/index.html', {
+            ui = new Host(mod, 'ui.html', {
                 alwaysOnTop: true,
                 width: 460,
                 height: 560,

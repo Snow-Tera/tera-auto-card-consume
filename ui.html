@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Auto Card Consume</title>
+<style>
+  body { background:#1e2126; color:#e8e8e8; font-family:Segoe UI, sans-serif; margin:0; }
+  header { background:#2c2f33; padding:10px 14px; font-size:17px; font-weight:600; }
+  nav { display:flex; background:#23262b; }
+  nav button { flex:1; background:none; border:none; color:#b9bbbe; padding:10px; font-size:14px; cursor:pointer; border-bottom:3px solid transparent; }
+  nav button.active { color:#fff; border-bottom-color:#7cfc00; }
+  section { display:none; padding:14px; }
+  section.active { display:block; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #33373d; }
+  .toggle { background:#4f545c; color:#fff; border:none; border-radius:12px; padding:4px 14px; cursor:pointer; min-width:64px; }
+  .toggle.on { background:#43b581; }
+  h3 { color:#7cfc00; margin:14px 0 6px; font-size:14px; }
+  .stat { display:flex; justify-content:space-between; padding:3px 0; }
+  .rare { color:#4da6ff; } .uncommon { color:#7cfc00; }
+  code { background:#2c2f33; padding:1px 6px; border-radius:4px; }
+  .cmd { padding:6px 0; border-bottom:1px solid #33373d; }
+  .empty { color:#8e9297; }
+</style>
+</head>
+<body>
+<header>Auto Card Consume</header>
+<nav>
+  <button data-tab="settings" class="active">Settings</button>
+  <button data-tab="stats">Session Stats</button>
+  <button data-tab="about">About</button>
+</nav>
+<section id="settings" class="active"></section>
+<section id="stats"></section>
+<section id="about">
+  <div class="cmd"><code>/8 eat</code> / <code>/8 eat off</code> — auto-consume card stacks as they appear (on by default)</div>
+  <div class="cmd"><code>/8 eatcards</code> — consume every card stack in inventory now</div>
+  <div class="cmd"><code>/8 autocard settings</code> — settings panel in proxy chat with clickable buttons</div>
+  <div class="cmd"><code>/8 autocard ui</code> — open this window</div>
+  <div class="cmd"><code>/8 rare yes</code> / <code>/8 rare no</code> — answer a rare-stack prompt by typing</div>
+  <div class="cmd"><code>/8 autocard</code> — status</div>
+  <div class="cmd"><code>/8 autocard on</code> / <code>off</code> — enable/disable the mod</div>
+  <div class="cmd"><code>/8 autocard auto on|off</code> — alias of <code>/8 eat</code></div>
+  <div class="cmd"><code>/8 autocard eat</code> — alias of <code>/8 eatcards</code></div>
+  <div class="cmd"><code>/8 autocard learn</code> — record the next used item's id as a card</div>
+  <div class="cmd"><code>/8 autocard cards</code> — list known card item ids</div>
+  <div class="cmd"><code>/8 autocard forget &lt;id&gt;</code> — remove a learned card id</div>
+  <div class="cmd"><code>/8 autocard debug [seconds]</code> — raw packet capture</div>
+  <div class="cmd"><code>/8 autocard debuglogin</code> — capture packets at next login</div>
+</section>
+<script>
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('nav button, section').forEach(el => el.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab).classList.add('active');
+  });
+  // The mod pushes state by calling __renderState directly and
+  // polls __pending for toggle clicks: tera-mod-ui's IPC handshake
+  // does not reach the mod on Ascendant's Toolbox build.
+  window.__pending = [];
+  window.__renderState = (state) => {
+    if (state.version) document.getElementById('ver').textContent = 'v' + state.version;
+    const s = document.getElementById('settings');
+    s.innerHTML = '';
+    state.settings.forEach((def, i) => {
+      const row = document.createElement('div'); row.className = 'row';
+      const label = document.createElement('span'); label.textContent = def.label;
+      const btn = document.createElement('button');
+      btn.className = 'toggle' + (def.value ? ' on' : '');
+      btn.textContent = def.value ? 'ON' : 'OFF';
+      btn.onclick = () => window.__pending.push([i, !def.value]);
+      row.append(label, btn); s.append(row);
+    });
+    const st = document.getElementById('stats');
+    st.innerHTML = '';
+    if (!state.stats.length) { st.innerHTML = '<p class="empty">No cards consumed yet this session.</p>'; return; }
+    let lastCat = '', box = null;
+    state.stats.forEach(entry => {
+      if (entry.category !== lastCat) {
+        lastCat = entry.category;
+        box = document.createElement('div'); box.className = 'cat';
+        const h = document.createElement('h3'); h.textContent = lastCat;
+        box.append(h); st.append(box);
+      }
+      const row = document.createElement('div'); row.className = 'stat';
+      const name = document.createElement('span');
+      name.textContent = entry.name + ' (' + entry.rarity + ')';
+      if (entry.rarity !== 'Common') name.className = entry.rarity.toLowerCase();
+      const amt = document.createElement('span'); amt.textContent = entry.amount + 'x';
+      row.append(name, amt); box.append(row);
+    });
+  };
+</script>
+</body>
+</html>
