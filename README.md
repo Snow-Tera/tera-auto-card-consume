@@ -110,13 +110,11 @@ stray non-card can't be learned by accident.
 `/8 autocard settings` prints the same settings into proxy chat,
 each with clickable [Enable] / [Disable] buttons — no
 alt-tab needed. In Toolbox GUI mode, `/8 autocard ui` opens a
-settings window with
-toggles for mod enabled, auto-consume, the rare-stack prompt,
-collection export at login, leftover-stack reporting, quiet mode
-(hide Consumed lines in chat), login message, chat colors, and
-debug logging. Turning chat colors off plain-texts the rarity
-word, the gold "complete", and the green/red Yes/No and
-Enable/Disable buttons.
+custom window in front of the game with three tabs: Settings (all
+toggles), Session Stats (cards consumed this session, grouped by
+category), and About (every command and alias). Turning chat colors
+off plain-texts the rarity word, the gold "complete", and the
+green/red Yes/No and Enable/Disable buttons.
 Changes apply immediately and persist. In console mode the commands
 below cover the same settings.
 

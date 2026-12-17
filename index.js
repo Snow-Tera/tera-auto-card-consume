@@ -325,7 +325,10 @@ module.exports = function AutoCardConsume(mod) {
     const pendingReports = new Map(); // id -> [{eaten, sent, leftover, timer}]
     const lastCountUpdate = new Map(); // id -> {count, at}
 
+    const sessionStats = new Map(); // id -> fragments eaten this session
     function reportConsumed(id, eaten, sent, leftover) {
+        sessionStats.set(id, (sessionStats.get(id) || 0) + eaten);
+        pushUiState();
         const before = sent && sent.countBefore !== undefined
             ? sent.countBefore : collectionCounts.get(id);
         if (before === undefined) {
@@ -785,45 +788,48 @@ module.exports = function AutoCardConsume(mod) {
         }
     }
 
-    // --- Settings UI (Toolbox GUI mode only) -----------------------------------
-    // Same tera-mod-ui Settings window Auto-Guildquest uses. Guarded
-    // so console-mode Toolbox installs without the GUI still load.
+    // --- Custom UI window (Toolbox GUI mode only) -----------------------------
+    // tera-mod-ui Host with our own HTML: Settings / Session Stats /
+    // About tabs, alwaysOnTop so it opens in front of the game like
+    // NGSP's panel. Guarded so console-mode installs still load.
     let ui = null;
+    function uiState() {
+        const categories = [
+            [310000, 'Characters'], [320000, 'Monsters'],
+            [330000, 'Gatherables'], [340000, 'Fish'],
+            [360000, 'Locations'], [Infinity, 'Pets & Special'],
+        ];
+        const stats = [...sessionStats.entries()]
+            .map(([id, amount]) => ({
+                category: categories.find(([lim]) => id < lim)[1],
+                name: bakedCardNames[String(id)] || `Card ${id}`,
+                rarity: cardRarity(id),
+                amount,
+            }))
+            .sort((a, b) => a.category.localeCompare(b.category)
+                || a.name.localeCompare(b.name));
+        return {
+            settings: settingDefs.map(([, label, get]) => ({ label, value: !!get() })),
+            stats,
+        };
+    }
+    function pushUiState() {
+        if (ui) { try { ui.send('state', uiState()); } catch (e) { /* window closed */ } }
+    }
     try {
-        if (global.TeraProxy && global.TeraProxy.GUIMode && settings) {
-            const SettingsUI = require('tera-mod-ui').Settings;
-            settings.enabled = enabled;
-            settings.autoEat = autoEat;
-            settings.confirmRare = confirmRare;
-        settings.collectionExport = collectionExport;
-        settings.leftoverReporting = leftoverReporting;
-        settings.quietMode = quietMode;
-        settings.loginMessage = loginMessage;
-        settings.chatColors = chatColors;
-        settings.debugLogging = debug;
-            ui = new SettingsUI(mod, require('./settings_structure'), settings, {
+        if (global.TeraProxy && global.TeraProxy.GUIMode) {
+            const { Host } = require('tera-mod-ui');
+            ui = new Host(mod, 'ui/index.html', {
                 alwaysOnTop: true,
-                width: 420,
-                height: 480,
-            });
-            ui.on('update', (updated) => {
-                enabled = updated.enabled !== false;
-                autoEat = updated.autoEat !== false;
-                confirmRare = updated.confirmRare !== false;
-                collectionExport = updated.collectionExport !== false;
-                leftoverReporting = updated.leftoverReporting !== false;
-                quietMode = !!updated.quietMode;
-                loginMessage = updated.loginMessage !== false;
-                chatColors = updated.chatColors !== false;
-                debug = !!updated.debugLogging;
-                persist();
-                message(`Settings updated: mod ${enabled ? 'on' : 'off'}, `
-                    + `auto-consume ${autoEat ? 'on' : 'off'}, `
-                    + `rare prompt ${confirmRare ? 'on' : 'off'}.`);
-            });
+                width: 460,
+                height: 560,
+                title: 'Auto Card Consume',
+            }, false);
+            ui.on('ready', pushUiState);
+            ui.on('setSetting', (index, value) => { setSetting(index, !!value); pushUiState(); });
         }
     } catch (err) {
-        log('Settings UI unavailable.', err && err.message);
+        log('Custom UI unavailable.', err && err.message);
         ui = null;
     }
 
@@ -870,8 +876,8 @@ module.exports = function AutoCardConsume(mod) {
                     printSettingsPanel();
                     break;
                 case 'ui':
-                    if (ui) ui.show();
-                    else message('Settings UI needs Toolbox GUI mode. Commands still work: /8 eat [off], /8 autocard on|off.');
+                    if (ui) { ui.show(); pushUiState(); }
+                    else message('Settings UI needs Toolbox GUI mode. Commands still work: /8 eat [off], /8 autocard settings.');
                     break;
                 case 'rare':
                     answerRare(String(arg2 || '').toLowerCase(), arg3 ? String(arg3) : undefined);
