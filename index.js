@@ -706,8 +706,8 @@ module.exports = function AutoCardConsume(mod) {
             setTimeout(() => {
                 if (!loginMessage) return;
                 if (!enabled) message('Auto Card Consume is disabled (/8 autocard on to enable).');
-                else if (autoEat) message('Auto Card Consume: auto-consume is ON (/8 eat off to stop). "/8 autocard settings" to adjust your mod preferences.');
-                else message('Auto Card Consume: auto-consume is OFF (/8 eat to start). "/8 autocard settings" to adjust your mod preferences.');
+                else if (autoEat) message('Auto Card Consume: auto-consume is ON (/8 eat off to stop). "/8 autocard ui" to adjust your mod preferences.');
+                else message('Auto Card Consume: auto-consume is OFF (/8 eat to start). "/8 autocard ui" to adjust your mod preferences.');
             }, 3000);
         });
     } catch (err) {
@@ -900,10 +900,16 @@ module.exports = function AutoCardConsume(mod) {
                         try {
                             const win = ui.window;
                             if (win) {
-                                win.setAlwaysOnTop(true);
-                                win.moveTop();
-                                win.focus();
-                                win.once('ready-to-show', () => { win.moveTop(); win.focus(); });
+                                const raise = () => {
+                                    win.setAlwaysOnTop(true, 'screen-saver');
+                                    win.moveTop();
+                                    win.focus();
+                                };
+                                raise();
+                                win.once('ready-to-show', raise);
+                                // Windows focus-stealing prevention can
+                                // ignore the first raise; retry briefly.
+                                [300, 800, 1500].forEach((ms) => setTimeout(raise, ms));
                             }
                         } catch (e) { /* window internals differ */ }
                         pushUiState();
