@@ -876,7 +876,22 @@ module.exports = function AutoCardConsume(mod) {
                     printSettingsPanel();
                     break;
                 case 'ui':
-                    if (ui) { ui.show(); pushUiState(); }
+                    if (ui) {
+                        ui.show();
+                        // Host.show() alone leaves the window behind
+                        // the game (verified 2026-12-16, borderless);
+                        // force it forward like NGSP's panel.
+                        try {
+                            const win = ui.window;
+                            if (win) {
+                                win.setAlwaysOnTop(true);
+                                win.moveTop();
+                                win.focus();
+                                win.once('ready-to-show', () => { win.moveTop(); win.focus(); });
+                            }
+                        } catch (e) { /* window internals differ */ }
+                        pushUiState();
+                    }
                     else message('Settings UI needs Toolbox GUI mode. Commands still work: /8 eat [off], /8 autocard settings.');
                     break;
                 case 'rare':
