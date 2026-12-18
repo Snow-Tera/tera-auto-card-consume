@@ -21,6 +21,12 @@ first in proxy chat with clickable [Yes] [No] links (typed
 `/8 rare yes` or `/8 rare no` also works). You can turn the rare
 card Yes/No prompt off in `/8 autocard settings`.
 
+Quiet mode silences all proxy-chat output except lines with a
+clickable link ([Yes]/[No], [Open All], [Click Here]) and replies
+to commands you type yourself. "Log to Toolbox log" (off by
+default) controls everything the mod writes to the Toolbox log,
+including the full collection export at login.
+
 ## Status
 
 Core features verified working in game on TERA Ascendant
